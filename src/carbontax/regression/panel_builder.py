@@ -1,11 +1,10 @@
-"""PanelBuilder: chunk-level flags + filing metadata → one row per company-year."""
+"""Trucost company-years, left-joined to dated report measures for each window."""
 
 from __future__ import annotations
 
 import logging
 import os
 
-import numpy as np
 import pandas as pd
 import pyarrow.parquet as pq
 
@@ -40,6 +39,7 @@ class PanelBuilder:
         self.year_from = section["year_from"]
         self.windows = section["windows"]
         self.trucost_join_tolerance_days = section["trucost_join_tolerance_days"]
+        self.strict_report_date_match = section.get("strict_report_date_match", False)
         self.disclosed_max_score = section["disclosed_max_score"]
         self.share_denominator = section["share_denominator"]
         self.previous_year_extra = section["previous_year_extra"]
@@ -78,6 +78,7 @@ class PanelBuilder:
         return panel
 
     def build(self) -> pd.DataFrame:
+        tc = load_trucost(self.trucost_csv, "fiscalyear")
         filings = self._load_filings()
         chunks = self._load_chunks()
 
@@ -95,19 +96,21 @@ class PanelBuilder:
                              f"{combined_ref(self.run_name)} (e.g. {list(orphans[:5])}) — the ref "
                              "parquet is stale relative to the parsed CSV; re-run stage 2 chunking")
 
-        # whether a firm's years sit in Trucost's fiscal-year space at all — gap-year cells have
-        # no filing of their own to vouch for their year label, so they fall back to this
+        unmatched = df.loc[~df.trucost_matched, "filingId"].nunique()
+        if self.strict_report_date_match:
+            df = df.loc[df.trucost_matched].copy()
+        logger.info("%s %d unmatched filings in report measures",
+                    "Excluded" if self.strict_report_date_match else "Retained", unmatched)
         self.firm_year_verified = df.groupby("companyid").trucost_matched.any()
 
         # long panel: the same company-year cells repeated once per pooling window
-        panel = pd.concat([self._window_panel(df, w) for w in self.windows], ignore_index=True)
-        return self._merge_outcomes(panel)
+        panel = pd.concat([self._window_panel(df, w, tc[CELL]) for w in self.windows], ignore_index=True)
+        return self._merge_outcomes(panel, tc)
 
     def _add_previous_year(self, merged: pd.DataFrame, tc: pd.DataFrame) -> tuple[pd.DataFrame, list[str]]:
         """Attach year t-1's outcome as <col>_prev, so the regression can form ln(y_t) - ln(y_t-1).
 
-        Taken off the Trucost frame, which is near-continuous (12.9 years per firm, 91% of cells
-        have a real t-1), not off the panel, which only has years the firm filed a report. Only
+        Taken off the Trucost frame by exact fiscal year, independently of report coverage. Only
         the y candidates, revenue and anything named in previous_year_extra get a lag — carrying
         all ~290 di_* items would triple the file.
         """
@@ -128,42 +131,17 @@ class PanelBuilder:
             raise ValueError(f"Previous-year merge changed the row count ({n} → {len(merged)})")
         return merged, [f"{c}_prev" for c in base]
 
-    def _outcome_trusted(self, panel: pd.DataFrame) -> pd.Series:
-        """Is this cell's year founded on a report that really sits inside the Trucost period?
-
-        A cell that filed in its anchor year is vouched for by that filing. A gap-year cell has no
-        filing to vouch for it, so it falls back to the firm: if the firm's reports line up with
-        Trucost periods elsewhere, its calendar and Trucost's agree and the enumerated year is safe.
-        """
-        filed = panel.filed_this_year.astype(bool)
-        firm_ok = panel.companyid.map(self.firm_year_verified).fillna(False).astype(bool)
-        return (filed & panel.anchor_matched.astype(bool)) | (~filed & firm_ok)
-
-    def _merge_outcomes(self, panel: pd.DataFrame) -> pd.DataFrame:
+    def _merge_outcomes(self, panel: pd.DataFrame, tc: pd.DataFrame) -> pd.DataFrame:
         # every di_* item comes along, not just the y candidates: the regression stage
         # picks its outcome from OUTCOMES, but controls and robustness rows may want others
         # fiscalyear, always: a filing's year IS the matched Trucost row's fiscalyear, so keying
         # the outcome frame any other way would re-open the mismatch the date join closes
-        tc = load_trucost(self.trucost_csv, "fiscalyear")
-        outcome_cols = [c for c in tc.columns if c not in ("companyid", "year")]
-        merged = panel.merge(tc, on=["companyid", "year"], how="left")
+        merged = panel.merge(tc, on=CELL, how="left", validate="many_to_one")
         if len(merged) != len(panel):
             raise ValueError(f"Outcome merge changed the row count ({len(panel)} → {len(merged)}); "
                              "the Trucost frame is not unique on companyid-year")
 
-        merged, prev_cols = self._add_previous_year(merged, tc)
-        outcome_cols = outcome_cols + prev_cols
-
-        # keep only outcomes whose year a real report period vouches for. The merge above is on
-        # (companyid, year), so it still reaches a Trucost row for cells the date join rejected —
-        # a period months away from the report — which is the pairing the date join exists to
-        # refuse. A missing outcome drops the cell; a wrong one biases the coefficient toward zero.
-        merged["outcome_trusted"] = self._outcome_trusted(merged)
-        untrusted = ~merged.outcome_trusted
-        lost = merged.loc[untrusted, OUTCOMES["S1"]["intensity"]].notna().sum()
-        merged.loc[untrusted, outcome_cols] = np.nan
-        logger.info("%d cells have no matched report period vouching for their year; %d of them "
-                    "would otherwise have carried an S1 outcome", int(untrusted.sum()), int(lost))
+        merged, _ = self._add_previous_year(merged, tc)
 
         merged = add_disclosure_flags(merged, self.disclosed_max_score)
         logger.info("Outcome quality: score <= %s counts as the firm's own number", self.disclosed_max_score)
@@ -174,31 +152,32 @@ class PanelBuilder:
                         scope, cols["intensity"], 100 * have.mean(), 100 * disclosed)
         return merged
 
-    @staticmethod
-    def _anchors(df: pd.DataFrame) -> pd.DataFrame:
-        # every year between a firm's first and last report, not only the years it filed:
-        # in a gap year the firm still carries the stock of what it has already disclosed.
-        # Bounded by the last report — past it there is nothing to pool, only extrapolation.
-        span = df.groupby("companyid").year.agg(["min", "max"])
-        years = [(cid, y) for cid, (lo, hi) in span.iterrows() for y in range(lo, hi + 1)]
-        return pd.DataFrame(years, columns=CELL)
-
-    def _window_panel(self, df: pd.DataFrame, window: int) -> pd.DataFrame:
-        # the window only reaches backwards, so a cell never uses information the firm had
-        # not yet published at its anchor year. Anchors whose window catches no report drop
-        # out of the groupby below, so a gap year is filled only when there is content.
-        anchors = self._anchors(df)
+    def _window_panel(self, df: pd.DataFrame, window: int, anchors: pd.DataFrame) -> pd.DataFrame:
+        # Expand reports only to the fiscal years their backward window can reach.
+        # This avoids a company-wide Cartesian product with the full Trucost history.
         src = df.rename(columns={"year": "src_year"})
-        pooled = anchors.merge(src, on="companyid")
-        pooled = pooled[(pooled.src_year <= pooled.year) & (pooled.src_year > pooled.year - window)]
+        pooled = pd.concat([src.assign(year=src.src_year + offset)
+                            for offset in range(window)], ignore_index=True)
+        pooled = pooled.merge(anchors, on=CELL, how="inner", validate="many_to_one")
 
         panel = pd.concat([self._filing_level(pooled), self._chunk_level(pooled)], axis=1)
         panel = self._add_shares(panel)
         panel = panel.reset_index().sort_values(CELL, ignore_index=True)
+        panel = anchors.merge(panel, on=CELL, how="left", validate="one_to_one")
+        panel["report_measures_available"] = panel.n_filings.notna()
+        panel["has_unmatched_reports"] = panel.n_unmatched_filings.gt(0)
+        for col in ["filed_this_year", "anchor_matched"]:
+            panel[col] = panel[col].eq(True)
+        # Preserve the old matching rule on the source measures, not on the outcome.
+        # Mixed matched/unmatched reports still contribute together within a cell.
+        firm_ok = panel.companyid.map(self.firm_year_verified).eq(True)
+        panel["report_measures_eligible"] = panel.report_measures_available & (
+            (panel.filed_this_year & panel.anchor_matched)
+            | (~panel.filed_this_year & firm_ok))
+        # Dummies, shares and exposure controls remain missing without observed content.
         panel.insert(2, "window", window)
-        logger.info("window=%d: %d cells, median %d chunks pooled (of %d split), _share over %s",
-                    window, len(panel), int(panel.n_chunks.median()),
-                    int(panel.n_chunks_total.median()), self.share_denominator)
+        logger.info("window=%d: %d Trucost cells, %d with report measures, _share over %s",
+                    window, len(panel), panel.report_measures_available.sum(), self.share_denominator)
         return panel
 
     def _load_filings(self) -> pd.DataFrame:
@@ -225,6 +204,7 @@ class PanelBuilder:
         the lag itself. Pairing on the date and taking the matched row's own fiscalyear removes the
         second rule entirely — the later merge on (companyid, year) is then exact by construction.
         """
+        # Preserve the original report-dating rule independently of outcome deduplication.
         tc = pd.read_csv(self.trucost_csv, dtype={"companyid": "string"}, low_memory=False,
                          usecols=["companyid", "periodenddate", "fiscalyear"])
         tc["periodenddate"] = pd.to_datetime(tc["periodenddate"], errors="coerce")
@@ -243,8 +223,8 @@ class PanelBuilder:
                     "%d of those move to a different year than %s implies",
                     self.trucost_join_tolerance_days, matched.sum(), len(m),
                     100 * matched.mean(), shifted, self.year_from)
-        # an unmatched filing keeps its own year so its chunks still pool into windows; it simply
-        # carries no outcome, which is already true — nothing sits within tolerance of it
+        # Unmatched reports retain the calendar year and contribute unless strict matching
+        # is explicitly selected as a robustness check.
         year = m["fiscalyear"].fillna(m["year"])
         if year.isna().any():
             raise ValueError(f"{year.isna().sum()} filings have neither a matched Trucost period nor "
@@ -280,12 +260,13 @@ class PanelBuilder:
         fil = df[CELL + ["filingId", "src_year", "noOfPages", "n_chunks_total", "trucost_matched"]] \
             .drop_duplicates(CELL + ["filingId"])
         fil = fil.assign(is_anchor=fil.src_year == fil.year)
-        # did a report *in the anchor year* pair with a real Trucost period? Only an anchor-year
-        # filing can vouch for the cell's year label; an earlier pooled report dates a different one
+        # Whether aligned report content exists in the anchor year itself.
         fil = fil.assign(anchor_match=fil.is_anchor & fil.trucost_matched.astype(bool))
+        fil = fil.assign(unmatched=~fil.trucost_matched.astype(bool))
         g = fil.groupby(CELL)
         return pd.DataFrame({
             "n_filings": g.filingId.size(),
+            "n_unmatched_filings": g.unmatched.sum(),
             "anchor_matched": g.anchor_match.any(),
             # every chunk the window's reports split into, keyword-matched or not — the
             # all_chunks denominator. Summed over filings for the same reason as total_pages.

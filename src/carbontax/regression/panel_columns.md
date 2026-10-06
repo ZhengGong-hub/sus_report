@@ -1,8 +1,8 @@
 # `panel.csv` — column dictionary
 
 One row per **(companyid, year, window)**. Written by `PanelBuilder.run()` (stage 5a) to
-`batch_folder/<run_name>/regression/panel.csv`. Current shape for `test_trucost`: **17,933 × 313**
-(windows 1, 2, 3).
+`batch_folder/<run_name>/regression/panel.csv`. Each configured window contains the full
+deduplicated Trucost company–fiscal-year universe.
 
 Three sources feed it:
 
@@ -13,9 +13,12 @@ Three sources feed it:
 | **Trucost** | `data/input/trucost_environment.csv` | emissions outcomes, disclosure scores, firm metadata |
 | **stage-2 ref** | `batch_folder/<run_name>/batch_ref.parquet` | `n_chunks_total` (chunks per filing before the keyword filter) |
 
-A cell exists for every year between a firm's first and last report, not only years it filed —
-in a gap year the firm still carries the stock of what it has already disclosed. Only filings
-with `fileType == "Sustainability Report"` contribute.
+A cell exists for every Trucost company–fiscal-year, regardless of report availability.
+Filings with the configured `fileType` contribute measures. Matched reports use the Trucost
+fiscal year; unmatched reports use the calendar year of `year_from`. Backward windows
+can carry earlier reports through gaps and past the last report until the window expires.
+Without observed report content, dummies, shares and exposure controls remain missing.
+Historical descriptive statistics below refer to the earlier report-based sample.
 
 ---
 
@@ -24,7 +27,7 @@ with `fileType == "Sustainability Report"` contribute.
 | column | type | meaning |
 |---|---|---|
 | `companyid` | string | CIQ company id. Read as string everywhere — as int64 it stops matching upstream keys. |
-| `year` | int | The cell's anchor year. For a filing matched to a Trucost period (±31d) this **is** that row's `fiscalyear`; otherwise the calendar year of the report's `periodDate`. |
+| `year` | int | Trucost fiscal year. Reports take the fiscal year of their matched Trucost period. |
 | `window` | int | Backward pooling width in years, inclusive of the anchor. `1` = that year's report alone; `3` = the anchor plus the two before it. The same company-year appears once per window. |
 
 ## Filing-level aggregates (7)
@@ -36,8 +39,10 @@ so a filing reused across anchors in a wide window isn't double-counted).
 |---|---|---|
 | `n_filings` | int | Reports pooled into this cell. |
 | `n_years` | int | Distinct source years covered. `1` for window=1; less than the window when the firm skipped a year or sits at the panel's left edge. Used as the `n_years` control. |
-| `filed_this_year` | bool | `False` = a gap-year cell, carried entirely by earlier reports (window>1 only). |
-| `anchor_matched` | bool | Did a report **in the anchor year** pair with a real Trucost period? Only an anchor-year filing can vouch for the cell's year label. |
+| `filed_this_year` | bool | Whether scored report content exists in the anchor year, including unmatched reports dated by calendar year. False also for cells with no measures. |
+| `n_unmatched_filings` | float | Number of pooled reports that failed the date match. Missing if no report content exists. |
+| `has_unmatched_reports` | bool | Whether any pooled report failed the date match. False if no report content exists. |
+| `anchor_matched` | bool | Whether an anchor-year report matched a Trucost period. Diagnostic only; does not gate outcomes. |
 | `n_chunks_total` | float | Every chunk the window's reports split into, keyword-matched or not. **Denominator for `_share`** when `share_denominator: all_chunks`. From the stage-2 ref parquet. |
 | `total_pages` | float | Sum of `noOfPages` over the cell's filings. NaN when no filing reports pages (~17% of cells). |
 | `pages_missing` | bool | At least one pooled filing has no page count — read `total_pages` as a lower bound. |
@@ -152,26 +157,28 @@ This only *labels*; it drops nothing. The sample cut is made by `regression.spec
 whose first entry is currently `false`, so the headline spec runs on all data. The raw `*_score`
 columns stay in the panel either way.
 
-## Join trust — `outcome_trusted` (1)
+## Report coverage — `report_measures_available` (1)
 
-`True` if a matched report period vouches for this cell's year:
+True when at least one report with scored chunks contributes to this cell's window.
+False means the measures are missing, not zero. `outcome_trusted` has been removed:
+Trucost outcomes, metadata and exact previous-year outcomes are retained independently
+of reports. Regression specifications select complete cases after attaching their requested lag.
+`strict_report_date_match` defaults to false; true excludes unmatched reports from measures
+as a separate robustness check, while retaining the full Trucost backbone.
 
-- cell filed in its anchor year → `anchor_matched`
-- gap-year cell (no anchor filing) → the firm paired with a Trucost period somewhere else
-
-When `False`, **every Trucost-sourced column is nulled** — outcomes, metadata, `_prev`, all of it.
-Without this the `(companyid, year)` merge still reaches a Trucost row for cells the date join
-rejected, pairing a report with a period months away. Costs 1,284 cells and 534 S1 outcomes
-(95.6% → 92.6% coverage): a missing outcome drops the cell, a wrong one biases the coefficient.
+`report_measures_eligible` records the original matching eligibility for these measures:
+observed report content is required, plus an anchor-year date match when reports exist in
+the anchor year, or a match elsewhere for the firm when pooling through a gap year.
+This flag moves with measures to t-lag during estimation. Outcomes remain intact, and
+an eligible t-1 report can explain an outcome at t without any report at t.
 
 ## Trucost firm metadata (9)
 
 `periodenddate`, `fiscalyear`, `gvkey`, `ticker`, `companyname`, `country`, `simpleindustry`,
 `tcprimarysectorid`, `reportedcurrencyisocode`.
 
-Carried for sample description, heterogeneity splits and sector×year variants — firm FE absorbs all
-of them in the main spec. Non-null exactly where the outcome merge landed (92.6%). Note the universe
-is essentially all-US: 2,038 of 2,040 firms.
+Carried directly from Trucost for sample description, heterogeneity splits and sector×year variants.
+Original missing values are preserved; report coverage does not blank firm metadata.
 
 ---
 
@@ -181,7 +188,6 @@ is essentially all-US: 2,038 of 2,040 firms.
   singleton firms (iterated, by pyfixest), and flags identified off fewer than `min_switchers` firms.
 - **Rows are not independent.** The same company-year appears once per window, and within a wide
   window neighbouring cells reuse the same filings. Never pool windows in one regression.
-- **`year` is fiscal, not calendar**, wherever the date join matched — it is the Trucost row's own
-  `fiscalyear`.
-- **Gap-year cells** (`filed_this_year == False`) reuse an earlier report's flags against a fresh
-  outcome. 7.1% of window=3 cells; they add no new firms.
+- **`year` is fiscal**, taken directly from the Trucost row's `fiscalyear`.
+- **Cells without an anchor-year report** may use earlier content inside the pooling window.
+  If the window contains no scored report, their measures remain missing.

@@ -92,12 +92,12 @@ regression:
     # (Measured: fiscalyear equals the calendar year of periodDate for 99.4% of matched filings,
     # so this moves ~38 filings — a defensibility fix, not a results fix.)
     #
-    # The 9.1% that match nothing within tolerance keep the calendar year of year_from, so their
-    # chunks still pool into windows, but they carry NO outcome: a cell is only given one when a
-    # matched report period vouches for its year (an anchor-year filing that paired, or for a
-    # gap-year cell, the firm having paired elsewhere). Without that rule the (companyid, year)
-    # merge still reaches a Trucost row for half of them, from a period months away. Costs 534
-    # S1 cells, 95.6% -> 92.6% coverage; a missing outcome drops a cell, a wrong one biases it.
+    # Unmatched reports keep the calendar year of year_from and contribute measures.
+    # Strict exclusion is an optional robustness check; neither setting removes Trucost rows.
+    strict_report_date_match: false
+    # All Trucost company-fiscal-years remain; absent report measures stay missing.
+    # The original cell matching eligibility is checked at the measures' year t-lag.
+    # Lagged specifications can use an outcome year without a contemporaneous report.
     trucost_join_tolerance_days: 31
     # a Trucost outcome counts as the firm's own number (<scope>_disclosed = true) when its
     # score is <= this. Score scale, undocumented by WRDS and read off the score × disclosure-
@@ -184,6 +184,10 @@ regression:
     #           With company FE also on, the fixed effect becomes a firm-specific trend.
     # Run both transformations as separate specifications. A single string also works.
     outcome_transform: [log, delta_log]
+    # Cap the transformed dependent variable at the 1st/99th percentiles of each
+    # specification's complete-case sample, before FE singleton removal. No rows trimmed.
+    winsorization_tail: 0.01
+    winsorization_scope: outcome  # continuous also caps non-binary controls
     # Which families of adoption dummies to estimate. tier2 = 30 specific measures,
     # tier1 = 5 scope-level buckets, governance = 4 commitment flags. Each family is its own
     # regression (families × outcomes), NOT a shared right-hand side: tier1 and tier2 measure
@@ -208,7 +212,7 @@ regression:
     # year's report. Each lag is its own regression, and a lag REPLACES the contemporaneous
     # flags rather than joining them. Abatement has a lead time, so a measure disclosed at t
     # should move y at t+1 or t+2, not at t; a lag also rules out this year's emissions driving
-    # this year's disclosure. It costs sample: only 65% of cells have a t-1 partner in the panel.
+    # this year's disclosure. Eligibility requires observed measures at t-lag, but no report at t.
     # At window 3 a lag shifts a 3-year window, so consecutive lags mostly re-use the same
     # reports: corr(flags at lag 0, flags at lag k) is 0.772 at k=1 and 0.559 at k=2 — near
     # duplicates of lag 0, not new information. k=3 is the first fully disjoint past window
@@ -225,9 +229,13 @@ regression:
     # [sector, year] = additive effects; [sector_year] = sector-specific annual effects.
     # Use [companyid, sector_year] to also absorb company effects.
     sector_mapping_csv: data/input/ciq_simple_industries_by_sector.csv
+    # Transformation-specific sets: log levels absorb firm and sector-year effects;
+    # delta log keeps its existing sector-year specification.
     fixed_effects:
-      - [sector, year]
-      - [sector_year]
+      log:
+        - [companyid, year]
+      delta_log:
+        - [sector, year]
     # log_n_chunks is the sampling exposure: a flag can only fire in a chunk we sampled, and
     # P(a flag fires) runs 4.9% -> 22.0% from the shortest to the longest quartile of reports.
     # Firm FE does NOT absorb this — the within-firm correlation between ln(n_chunks) and the
@@ -237,8 +245,6 @@ regression:
     # Also available: log_revenue (firm size), n_years, n_filings, filed_this_year.
     controls: [log_n_chunks]
     min_switchers: 30                    # drop a flag identified off fewer firms than this
-    # null = heteroskedasticity-robust (HC1) instead of clustering. NOTE this assumes a firm's
-    # observations are independent once the fixed effects are out, which a panel of repeat
-    # observations per firm generally violates — expect understated SEs and more apparent
-    # significance. Set back to `companyid` for the defensible version.
-    cluster: null
+    # Firm-clustered CRV1 standard errors allow errors to correlate across years within a firm.
+    # Applies to both transformations and both pooled and separate models.
+    cluster: companyid

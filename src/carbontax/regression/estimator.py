@@ -27,8 +27,11 @@ def fe_ols(frame: pd.DataFrame, y_col: str, x_cols: list[str],
     # pyfixest drops perfectly collinear regressors rather than solving through them, so terms
     # can come back shorter than x_cols — the caller carries the names, not the row positions
     tidy = fit.tidy().reset_index()
+    tidy90 = fit.tidy(alpha=0.10).reindex(tidy["Coefficient"])
     terms = pd.DataFrame({"term": tidy["Coefficient"], "coef": tidy["Estimate"],
                           "ci_low": tidy["2.5%"], "ci_high": tidy["97.5%"],
+                          "ci90_low": tidy90["5.0%"].to_numpy(),
+                          "ci90_high": tidy90["95.0%"].to_numpy(),
                           "se": tidy["Std. Error"], "t": tidy["t value"], "p": tidy["Pr(>|t|)"]})
 
     collinear = fit._collin_vars or []
