@@ -1,0 +1,61 @@
+{
+  "test_trucost": {
+    "request_files": 26,
+    "parsed_keys": 177041,
+    "parsed_keys_found_in_requests": 177041,
+    "shared_test_requests": 0,
+    "shared_mismatches": {
+      "messages": 0,
+      "schema": 0,
+      "settings": 0
+    },
+    "distinct_system_contexts": 1,
+    "distinct_response_schemas": 1,
+    "settings": [
+      {
+        "model": "gpt-5.4-nano",
+        "temperature": 0
+      }
+    ]
+  },
+  "trucost_v1": {
+    "request_files": 32,
+    "parsed_keys": 221026,
+    "parsed_keys_found_in_requests": 221026,
+    "shared_test_requests": 177041,
+    "shared_mismatches": {
+      "messages": 0,
+      "schema": 0,
+      "settings": 177041
+    },
+    "distinct_system_contexts": 1,
+    "distinct_response_schemas": 1,
+    "settings": [
+      {
+        "model": "gpt-6-luna",
+        "reasoning_effort": "none",
+        "temperature": 0
+      }
+    ]
+  },
+  "trucost_v2": {
+    "request_files": 32,
+    "parsed_keys": 221026,
+    "parsed_keys_found_in_requests": 221026,
+    "shared_test_requests": 177041,
+    "shared_mismatches": {
+      "messages": 0,
+      "schema": 0,
+      "settings": 177041
+    },
+    "distinct_system_contexts": 1,
+    "distinct_response_schemas": 1,
+    "settings": [
+      {
+        "model": "gpt-6-luna",
+        "reasoning_effort": "none",
+        "temperature": 0
+      }
+    ]
+  }
+}

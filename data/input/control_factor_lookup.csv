@@ -1,0 +1,12 @@
+factorid,factorname,column_name
+12,Debt to Assets Ratio,control_debt_to_assets_ratio
+30,Cash to Total Assets,control_cash_to_total_assets
+43,Log TTM Sales,control_log_ttm_sales
+126,Capital Expenditure to Total Assets,control_capex_to_total_assets
+134,Research & Development Intensity,control_rd_intensity
+164,EBIT Margin,control_ebit_margin
+177,Tobin's Q Ratio,control_tobins_q_ratio
+632,Log of Total Last Quarter Assets,control_log_last_quarter_assets
+1266,EBIT to Assets v2,control_ebit_to_assets_v2
+38,Log Market Cap,control_log_market_cap
+34,12M - 1M Price Momentum,control_price_momentum_12m_1m

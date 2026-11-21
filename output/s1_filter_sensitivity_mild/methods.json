@@ -1,0 +1,43 @@
+{
+  "retained_percentages": [
+    100,
+    95,
+    90
+  ],
+  "minimum_years": [
+    1,
+    2,
+    3
+  ],
+  "start_years": [
+    2010,
+    2011,
+    2012,
+    2013
+  ],
+  "end_year": 2025,
+  "planned_combinations_per_run": 36,
+  "estimated_combinations_per_run": 36,
+  "minimum_firms": 500,
+  "peak_logcap_thresholds": {
+    "100": 18.9692,
+    "95": 20.793675,
+    "90": 21.20115
+  },
+  "history_definition": "Distinct usable company-years within each start-year-restricted common sample; not necessarily consecutive. Singleton groups removed before applying 500-firm gate.",
+  "size_definition": "Fixed percentile thresholds among original 1186 firms using maximum observed factor 38 through 2025; retrospective, not a USD cutoff. Same saved observed values as previous grid.",
+  "specification": "Same joint Tier-1 dummy lag-1 log-intensity specification, run-specific original RHS, company/year FE, firm-clustered CRV1, unchanged full-common-sample winsorization cutoffs. Starting year means outcome year; previous-year report may precede cutoff.",
+  "winsor_bounds": [
+    -2.9374633654300153,
+    8.241632209461372
+  ],
+  "multiple_testing": "Holm across all estimated expanded-grid specifications separately for each run; exploratory, not confirmatory.",
+  "distinct_samples_per_run": 6,
+  "actual_common_regression_years": [
+    2013,
+    2025
+  ],
+  "minimum_actual_firms": 833,
+  "equivalences": "All four start years yield identical samples; minimum one and two yield identical samples after singleton removal.",
+  "additional_multiple_testing": "p_holm_6_distinct corrects across six distinct samples per run; p_holm_per_run retains the 36 nominal-cell adjustment."
+}

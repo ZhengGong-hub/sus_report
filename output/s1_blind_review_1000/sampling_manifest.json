@@ -1,0 +1,26 @@
+{
+  "seed": "s1-independent-review-2026-10-20-v1",
+  "population_disagreements": 18619,
+  "sample_size": 1000,
+  "sampling": "SHA-256 random ranking within disagreement directions; proportional quotas; fixed before review",
+  "strata": [
+    {
+      "test_label": false,
+      "v1_label": true,
+      "population": 7703,
+      "sample": 414
+    },
+    {
+      "test_label": true,
+      "v1_label": false,
+      "population": 10916,
+      "sample": 586
+    }
+  ],
+  "unique_filings": 934,
+  "unique_companies": 547,
+  "characters": 2870754,
+  "all_selected_texts_identical_across_runs": true,
+  "original_prompt_sha256": "e11bd58774779af82ac9f58d11bcd7d8d8b5a3c0e3e27859d79cdabc6a594801",
+  "labels_hidden_from_reviewer": true
+}

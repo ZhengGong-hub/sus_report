@@ -24,14 +24,18 @@ from carbontax.paths import (
 from carbontax.prepare_batch_input.filter import SemanticFilter
 from carbontax.prepare_batch_input.pdf_parser import PDFParser
 from carbontax.prepare_batch_input.splitter import RecursiveTextSplitter
-from carbontax.taxonomy import PROMPT_VERSION, build_combined_schema, build_combined_system_prompt
+from carbontax.definitions.legacy.taxonomy import PROMPT_VERSION
+from carbontax.definitions.registry import load_definition
 
 logger = logging.getLogger(__name__)
 
 
 class BatchInputPreparer:
 
-    def __init__(self, run_name: str, section: dict, data: dict):
+    def __init__(self, run_name: str, section: dict, data: dict, extraction: dict | None = None, run_config: dict | None = None):
+        self.definition = load_definition(extraction)
+        self.run_config = run_config
+        self.data = data
         self.run_name = run_name
         self.section = section
         # all knobs come explicitly from config/run.yaml — a missing key fails loudly
@@ -42,6 +46,13 @@ class BatchInputPreparer:
         self.model = section["model"]
         # request temperature; null in config = omit it (gpt-5 reasoning models reject any non-default value)
         self.temperature = section["temperature"]
+        # Optional for older configs: omitted/null preserves the API's model default.
+        self.reasoning_effort = section.get("reasoning_effort")
+        if self.reasoning_effort is not None:
+            if self.reasoning_effort not in ("none", "minimal", "low", "medium", "high", "xhigh", "max"):
+                raise ValueError(f"Invalid reasoning_effort: {self.reasoning_effort!r}")
+            if self.reasoning_effort != "none" and self.temperature is not None:
+                raise ValueError("Set temperature: null when reasoning_effort is not 'none'.")
         self.chunk_workers = section["chunk_workers"]  # parallel PDF-chunking processes
         self.min_page_tokens = section["min_page_tokens"]
         self.input_price_per_1m_usd = section["input_price_per_1m_usd"]  # for the batch cost estimate
@@ -57,7 +68,17 @@ class BatchInputPreparer:
         )
         self.filter = SemanticFilter(keywords=section["filter_keywords"])
 
+    def _freeze_definition(self) -> None:
+        # Never erase historical requests; use a fresh run ID for a regeneration.
+        directory = batch_files_dir(self.run_name)
+        if os.path.isdir(directory) and os.listdir(directory):
+            raise FileExistsError(f"Existing batch requests in {directory}; use a new run ID.")
+        self.definition.freeze_run(self.run_name, self.run_config or {
+            "prepare_batch_input": self.section, "data": self.data,
+            "extraction": {"definition": self.definition.name, "postprocessor": self.definition.name}})
+
     def run(self) -> None:
+        self._freeze_definition()
         self.chunk_filings()
         self.build_jsonl()
 
@@ -184,6 +205,7 @@ class BatchInputPreparer:
         shard — you can run submit repeatedly while this is still generating, and each run picks
         up whatever shards have finished so far.
         """
+        self._freeze_definition()
         ref_path = combined_ref(self.run_name)
         if not os.path.exists(ref_path):
             raise FileNotFoundError(f"Reference parquet not found: {ref_path} — run chunk_filings first.")
@@ -191,8 +213,8 @@ class BatchInputPreparer:
         ref_df = pd.read_parquet(ref_path)
         logger.info("Loaded %d chunks from %s", len(ref_df), ref_path)
 
-        schema = build_combined_schema()
-        system_prompt = build_combined_system_prompt()
+        schema = self.definition.schema
+        system_prompt = self.definition.prompt
 
         # per-request input tokens = system prompt (fixed) + chunk. The chunk count is done
         # lazily inside the loop (NOT eagerly over the whole frame) so the first shard is
@@ -299,7 +321,7 @@ class BatchInputPreparer:
 
         md = f"""# Batch JSONL summary — `{self.run_name}`
 
-Generated {now} · model `{self.model}` · prompt `{PROMPT_VERSION}`
+Generated {now} · model `{self.model}` · definition `{self.definition.name}` revision `{self.definition.metadata["revision"]}`
 
 ## Composition & cost
 
@@ -347,6 +369,8 @@ Generated {now} · model `{self.model}` · prompt `{PROMPT_VERSION}`
 {skip_section}
 ## Run config context
 
+- `temperature`: {self.temperature}
+- `reasoning_effort`: {self.reasoning_effort if self.reasoning_effort is not None else 'omitted (model default)'}
 - `max_chunks_per_file`: {cap}
 - `chunk_selection`: {chunk_sel}
 - `filter_keywords`: {keywords}
@@ -409,6 +433,8 @@ the configured (already batch-discounted) rate.*
         # some models (e.g. gpt-5-mini) reject any non-default temperature — null in config omits it
         if self.temperature is not None:
             body["temperature"] = self.temperature
+        if self.reasoning_effort is not None:
+            body["reasoning_effort"] = self.reasoning_effort
         return {
             "custom_id": chunk_id,
             "method": "POST",

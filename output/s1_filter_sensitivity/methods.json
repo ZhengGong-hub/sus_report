@@ -1,0 +1,36 @@
+{
+  "percentile_thresholds": {
+    "0": 18.9692,
+    "10": 21.20115,
+    "25": 22.111625,
+    "50": 22.9535,
+    "75": 24.121475,
+    "90": 25.2526,
+    "95": 25.927325000000003
+  },
+  "history_thresholds": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "peak_date_min": "2008-01-31 00:00:00",
+  "peak_date_max": "2025-12-31 00:00:00",
+  "sample_years": [
+    2013,
+    2025
+  ],
+  "baseline_observations": 4791,
+  "baseline_firms": 1186,
+  "outcome_log_winsor_cutoffs": [
+    -2.9374633654300153,
+    8.241632209461372
+  ],
+  "grid_cells_per_run": 49,
+  "specification": "Joint Tier-1 dummy, lag 1, log Scope 1 intensity, company/year FE, firm-clustered CRV1; unchanged captured RHS per run; fixed full-common-sample outcome winsorization; matched samples across all three runs.",
+  "thin_rule": "fewer than 30 firms or fewer than 30 S1 switchers; diagnostic estimates retained but flagged",
+  "peak_definition": "Maximum finite observed factor 38 through 2025; prefer IID 01 at each company-date before removing missing values. No imputed cap values. Percentiles fixed among 1186 common-sample companies. Retrospective peak, not historical-information-only selection."
+}

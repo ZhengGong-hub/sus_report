@@ -1,0 +1,41 @@
+{
+  "actual_years": [
+    2013,
+    2025
+  ],
+  "requested_starts": [
+    2010,
+    2011,
+    2012,
+    2013
+  ],
+  "retained_percent": [
+    100,
+    95,
+    90
+  ],
+  "requested_minimum_years": [
+    1,
+    2,
+    3
+  ],
+  "distinct_samples_per_run": 6,
+  "firms_minimum": 500,
+  "all_tier2_categories": 30,
+  "minimum_switchers_per_action": 30,
+  "switcher_rule": "At least 30 within-firm switchers in each distinct sample, following the production regressor rule. Unsupported actions are listed in action_support.csv. Joint action sets can differ across runs/samples because of this rule.",
+  "fits": 480,
+  "sample_hashes": {
+    "(100, 2)": "309063319f82c67967b59876eee4126b1bc79111e7b2bc517b6a40d8d9a686f7",
+    "(100, 3)": "01f7bd630c9b91f00fc925e6306ca954545712714c32a39fa6bade161feb93df",
+    "(95, 2)": "ee92880ca21af9489d0ee7a3e548cbf00644023037fc6d2f30d053bf91c53d4d",
+    "(95, 3)": "9e59568c0b4469a6972008273b812f0eb65e16c09eaba6f3f442b04f67a77607",
+    "(90, 2)": "7dc2e6cd5842934422ffb383b9d75fed57055a8bcf2223951d66fa32d02140b0",
+    "(90, 3)": "4f1c31dfb34afeb46b39de655a5becf06fc3a4a2f37b7d62f18badb444639b6b"
+  },
+  "winsor_bounds": [
+    -2.9374633654300153,
+    8.241632209461372
+  ],
+  "notes": "Same lag-1 dummy log Scope 1 emissions INTENSITY outcome; company/year FE and firm-clustered CRV1; original run-specific controls. Shared complete-case sample; fixed outcome winsorization. Same retrospective peak log market cap proxy as prior sweeps; units/currency not independently verified. Repeated start years and min1/min2 mapped to verified identical samples, not counted as additional independent fits."
+}

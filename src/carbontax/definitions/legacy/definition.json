@@ -1,0 +1,20 @@
+{
+  "id": "legacy",
+  "revision": "1",
+  "status": "ready",
+  "postprocessor": "legacy",
+  "prompt_version": "v2.2",
+  "provenance": {
+    "source": "Archived submitted batch requests",
+    "verified_requests": {
+      "trucost_v1": 221026,
+      "trucost_v2": 221026
+    }
+  },
+  "sha256": {
+    "prompt.txt": "e11bd58774779af82ac9f58d11bcd7d8d8b5a3c0e3e27859d79cdabc6a594801",
+    "schema.json": "ceaf28cda7005dcb2954baafed951943c7e88668576fa2a4c217b547cedea7a4",
+    "taxonomy.py": "adef39d8eabd16f6b5d8a721238f2aef57d84d9847a00fdb4d5c1d6a991f5595"
+  },
+  "postprocessor_sha256": "241184f1dcb8f82aea8e2e670c8ac31ef9a379a7ad0fea8444340f58cf68a06b"
+}

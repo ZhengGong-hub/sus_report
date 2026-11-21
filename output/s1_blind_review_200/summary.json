@@ -1,0 +1,38 @@
+{
+  "n_reviewed": 200,
+  "n_clear": 122,
+  "n_ambiguous": 78,
+  "results": {
+    "inconclusive": 78,
+    "gpt-6-luna": 82,
+    "gpt-5.4-nano": 40
+  },
+  "directions": [
+    {
+      "nano_S1": false,
+      "luna_S1": true,
+      "n": 87,
+      "results": {
+        "inconclusive": 32,
+        "gpt-6-luna": 41,
+        "gpt-5.4-nano": 14
+      }
+    },
+    {
+      "nano_S1": true,
+      "luna_S1": false,
+      "n": 113,
+      "results": {
+        "inconclusive": 46,
+        "gpt-6-luna": 41,
+        "gpt-5.4-nano": 26
+      }
+    }
+  ],
+  "unique_filings": 198,
+  "unique_companies": 169,
+  "frozen_blinded_reviews_sha256": "33d021b98367cce5ca5ed6062e8902a916be6c3ed105c8aca2c5058b56c2fcce",
+  "sampling": "First 200 in pre-existing SHA-256-ranked 1000-chunk disagreement sample; target reduced by user during review; no examples selected by verdict or regression outcome.",
+  "interpretation": "Conditional on shared-text S1 disagreements; descriptive AI adjudication, not overall model accuracy or human gold labels. Ambiguities are excluded from clear winner counts.",
+  "paid_api_calls": 0
+}

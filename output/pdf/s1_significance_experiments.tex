@@ -1,0 +1,48 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[margin=1.7cm,top=1.45cm,bottom=1.5cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,booktabs,array,xcolor,fancyhdr,setspace}
+\definecolor{navy}{RGB}{29,55,78}
+\setstretch{1.08}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
+\renewcommand{\arraystretch}{1.16}
+\pagestyle{fancy}\fancyhf{}\fancyfoot[L]{\footnotesize Figure 5.1.2: extraction-sensitivity audit}\fancyfoot[R]{\footnotesize 22 October 2026}
+\renewcommand{\headrulewidth}{0pt}
+\newcommand{\sect}[1]{\vspace{5pt}{\color{navy}\bfseries #1}\par}
+\begin{document}
+{\LARGE\bfseries\color{navy} Why did the S1 result lose significance?}\par
+\textbf{Finding.} The main driver was changing S1 classifications when the language model changed, rather than expanding the keyword list. The revised labels altered the within-company variation that identifies the fixed-effects coefficient.
+
+\textbf{Starting point and checks.} In Figure 5.1.2, the old-run S1 coefficient was $-0.0804$ ($p=0.0328$); new runs V1 and V2 gave $+0.0208$ ($p=0.6017$) and $+0.0141$ ($p=0.7213$). Standard errors changed little. Common-sample input swaps showed that replacing \emph{only S1} removed the negative association; replacing other scope flags or report length preserved it. Thus, sample changes and other controls were not the main explanation.
+
+\sect{1. Similar adoption rates concealed substantial reclassification}
+On the final sample, new run V1 changed \textbf{593 of 4,791 company-year S1 dummies (12.4\%)} across 429 companies: 278 changed from 0 to 1 and 315 from 1 to 0. New run V2 changed 596. Opposing changes largely cancel in average adoption, but within-company correlations between old and new S1 were only about \textbf{0.50}.
+
+Fixed effects depend on \emph{which years a company is positive}, not just the overall positive rate. Moreover, S1 is positive if \textbf{any eligible chunk} is positive: changing a report's sole positive chunk can flip its entire company-year.
+
+\sect{2. Separate the language-model effect from the keyword effect}
+We reconstructed S1 while preserving eligibility, fiscal-year mapping, ANY aggregation and the one-year lag. All estimates below use the same \textbf{4,791 observations and 1,186 companies}, with non-S1 inputs fixed at old-run values. Shared chunks had identical text, complete prompts and response schemas.
+\begin{center}\small
+\begin{tabular}{clrr}\toprule
+ & S1 source & Coefficient & $p$-value\\\midrule
+A & Old run: old model, old chunks & $-0.080418$ & 0.032819\\
+B1 & New run V1: new model, old chunks only & $+0.030475$ & 0.443242\\
+C1 & New run V1: new model, all expanded chunks & $+0.034464$ & 0.388361\\
+B2 & New run V2: new model, old chunks only & $+0.020200$ & 0.608766\\
+C2 & New run V2: new model, all expanded chunks & $+0.028251$ & 0.478973\\\bottomrule
+\end{tabular}\end{center}
+\textbf{A $\rightarrow$ B tests changing language models while holding chunks fixed.} The old run used GPT-5.4-nano; new runs used GPT-6-luna with reasoning disabled (all at temperature 0). The negative association disappeared even on identical text. New run V1 changed 18,619 of 177,041 shared chunk labels (10.52\%). Strictly, this comparison captures model configuration and generation behavior, not model identity alone.
+
+\textbf{B $\rightarrow$ C tests expanded keyword coverage while holding the new model fixed.} Adding chunks moved the coefficient only slightly. We separated genuine keyword additions from recovered outputs: of 43,985 extra parsed chunks, 33,668 were new requests and 10,317 had already been requested in the old run. An intermediate old-request-only check showed that new keywords flipped just \textbf{22 company-year dummies in V1 and 23 in V2}; recovered outputs flipped only 1 and 2. Shared-text reclassification already produced \textbf{590 and 597} disagreements with old-run S1. Thus, keyword expansion explains little of the lost association.
+
+\sect{3. Check which labels are better supported by the reports}
+We reviewed \textbf{200 full disagreement chunks} from a reproducible preselected sample (198 filings; 169 companies), hiding source labels until judgments were frozen. Every judgment includes a verified quote and reason. The original prompt was the standard, including its assignment of operational energy efficiency to S1.
+\begin{center}\small
+\begin{tabular}{lrrr}\toprule
+Review outcome & New run V1 supported & Old run supported & Inconclusive\\\midrule
+Number of chunks & \textbf{82} & \textbf{40} & \textbf{78}\\\bottomrule
+\end{tabular}\end{center}
+New run V1 was better supported in 67.2\% of clear cases, for both positive and negative labels. Both models made errors. Ambiguities concerned implemented actions versus plans, own operations versus customer/supplier activity, solar ownership and unspecified efficiency projects.
+
+\textbf{Conclusion.} The old negative association is sensitive to how S1 is extracted, and the review does not support assuming the new model is worse because significance disappeared. This is AI review of disagreements, not human ground truth or overall accuracy. We have not formally tested the difference between the dependent coefficient estimates. Classification rules should be chosen on textual evidence, independently of the desired sign or significance.
+\end{document}

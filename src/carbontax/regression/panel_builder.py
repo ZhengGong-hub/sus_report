@@ -292,21 +292,26 @@ class PanelBuilder:
         return pd.concat([counts, anys, flagged], axis=1)
 
     def _add_shares(self, panel: pd.DataFrame) -> pd.DataFrame:
-        """_flagged counts → _share, on whichever denominator the config names."""
+        """Build both explicit shares and retain the configured legacy _share alias."""
         # keyword_chunks divides by the chunks the LLM actually read. That denominator grows with
         # the treatment — filter_keywords contains "renewable", "solar", "energy efficiency", so a
         # firm doing more of those matches more chunks and every _share is deflated for exactly
         # the firms doing the most. all_chunks divides by the whole report instead, which breaks
         # that link. n_chunks (kept chunks) stays the exposure control either way: a flag can
         # only fire in a chunk that was actually read.
-        denom = panel.n_chunks if self.share_denominator == "keyword_chunks" else panel.n_chunks_total
-        if denom.isna().any() or (denom <= 0).any():
-            raise ValueError(f"share_denominator={self.share_denominator} produced {denom.isna().sum()} "
-                             f"missing and {(denom <= 0).sum()} non-positive denominators")
+        for name in ["n_chunks", "n_chunks_total"]:
+            denom = panel[name]
+            if denom.isna().any() or (denom <= 0).any():
+                raise ValueError(f"{name} produced {denom.isna().sum()} "
+                                 f"missing and {(denom <= 0).sum()} non-positive denominators")
         if (panel.n_chunks > panel.n_chunks_total).any():
             raise ValueError("some cells have more kept chunks than total chunks — the ref parquet "
                              "and the parsed CSV disagree about which chunks exist")
         flagged = panel[[f"{f}_flagged" for f in FLAG_COLS]]
-        shares = flagged.div(denom, axis=0).astype("float32")
+        total = flagged.div(panel.n_chunks_total, axis=0).astype("float32")
+        filtered = flagged.div(panel.n_chunks, axis=0).astype("float32")
+        shares = (filtered if self.share_denominator == "keyword_chunks" else total).copy()
         shares.columns = [f"{f}_share" for f in FLAG_COLS]
-        return pd.concat([panel.drop(columns=list(flagged.columns)), shares], axis=1)
+        total.columns = [f"{f}_share_total_chunk" for f in FLAG_COLS]
+        filtered.columns = [f"{f}_share_filtered_chunk" for f in FLAG_COLS]
+        return pd.concat([panel.drop(columns=list(flagged.columns)), shares, total, filtered], axis=1)

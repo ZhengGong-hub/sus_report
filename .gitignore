@@ -98,8 +98,15 @@ log/*
 *.csv
 *.jsonl
 *.log
+
+# Small maintained metadata lookup; raw factor data remain ignored.
+!data/input/
+data/input/*
+!data/input/control_factor_lookup.csv
 *.db
 *.parquet
 *.xlsx
 
 batch_folder/*
+
+*.tar.gz

@@ -1,0 +1,24 @@
+\section{Data and processing}
+\subsection{Data sources}
+The analysis combines action measures extracted from sustainability reports with
+firm-level environmental outcomes from Trucost and financial control variables.
+\placeholder{Document source coverage, report collection, extraction validation,
+and the dates and definitions of the underlying data releases.}
+
+\subsection{Report processing and action measures}
+Reports are divided into text chunks. Keyword filtering identifies chunks for
+action classification, and the resulting flags are aggregated across reports
+within a company-year. The dummy specifications indicate whether an action is
+reported in the relevant reporting window; they do not count individual mentions.
+The analyses use broad Tier 1 action groups, more detailed Tier 2 actions, and
+scope-matched actions appropriate to the environmental outcome.
+
+\subsection{Panel construction and timing}
+The panel starts from Trucost company-years and attaches report-derived measures
+by company and year. Its year variable is the Trucost fiscal-year label, not a
+reclassification to calendar years. Outcome availability is not gated by whether
+an individual report passes a report-date match. Observations without the required
+report measures are excluded from the corresponding regression, rather than
+assigned a zero action indicator. Observed zero-valued action indicators remain
+in the sample. For the results presented here, a one-year reporting window is
+lagged by one year relative to the outcome.

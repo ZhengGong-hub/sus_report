@@ -1,0 +1,23 @@
+{
+  "common_observations": 4791,
+  "common_companies": 1186,
+  "six_actions": [
+    "tier2_energy_efficiency_any",
+    "tier2_fuel_switching_any",
+    "tier2_onsite_renewables_any",
+    "tier2_fgas_substitution_any",
+    "tier2_methane_fugitive_any",
+    "tier2_process_emissions_any"
+  ],
+  "outcome": "log Scope 1 emissions intensity",
+  "lag": 1,
+  "definition": "s1_union=max of six individually lagged Tier-2 S1 dummies; no new LLM classification",
+  "background": "Joint specification replaces broad S1 only, retaining other Tier-1 flags and run-specific controls; separate specification retains controls only. Group model uses both-positive, broad-only, union-only indicators with neither as reference.",
+  "sample": "Exact common sample across all three extraction runs and both captured families; same fixed full-common-sample outcome winsor cutoffs, company/year FE, firm-clustered CRV1.",
+  "mild_checks": "Retain 100/95/90 percent by prior grid peak log market cap, minimum usable years 2/3; all >=500 firms. Start years2010-2013 and min1/min2 are redundant as previously verified.",
+  "winsor_bounds": [
+    -2.9374633654300153,
+    8.241632209461372
+  ],
+  "interpretation": "Group coefficients are conditional associations relative to neither; not an additive attribution of the original coefficient or causal effects. No taxonomy changes or source text re-review."
+}

@@ -1,0 +1,289 @@
+
+\documentclass[12pt]{article}
+
+% Standard list of included packages
+\usepackage{setspace}           		% Allows easy changes to line spacing
+\usepackage{graphicx}         	 	% Allows including of graphics files
+\usepackage{amsmath}            	% Additional math capabilities
+\usepackage{marginnote}         	% Used with todonotes package
+\usepackage{datetime}           		% Allows formatting of date and time
+\usdate                         			% Use usual LaTeX date layout
+\usepackage{enumitem}           	% Change formatting of lists
+%\usepackage{subfigure}          		% Create numbered and captioned subfigures
+\usepackage{rotating}           		% Create landscape tables and figures
+\usepackage{hyperref}           		% URLS and hyperlinks
+\usepackage{float}              		% Activate [H] option to place figure HERE
+\usepackage[longnamesfirst]{natbib} % Bibliography formatting
+
+% Additional packages
+\usepackage{natbib}			% Nicer citation formats
+\usepackage{versionPO}          % Include text conditionally
+
+% Packages needed for tables
+\usepackage{booktabs}		%Needed for the whole estout outputs to work
+\usepackage{caption}		 	%Needed for figtext
+\usepackage{subcaption}
+\captionsetup{labelfont=bf}
+\usepackage{tabularx}
+\usepackage{csvsimple}
+\usepackage{pdflscape}		%Needed for horizontal pages
+
+
+% These next lines allow including or excluding different versions of text using versionPO.sty
+\includeversion{notes}		% Include notes?
+%\excludeversion{notes}
+\excludeversion{comment}
+\includeversion{links}          % Turn hyperlinks on?
+\excludeversion{submit}	% Format for conference submission?
+\includeversion{toc}		% Include table of contents?
+
+
+%NEEDED POSSIBLY IN NEW LATEX VERSIONS:
+\pdfminorversion=7
+
+
+
+% Turn off hyperlinking if links is excluded
+\iflinks{}{\hypersetup{draft=true}}
+
+% Notes options
+%\ifnotes{%
+%\usepackage[margin=1in,paperwidth=10in,right=2.5in]{geometry}%
+%\usepackage[textwidth=1.4in,shadow,colorinlistoftodos]{todonotes}%
+%}{%
+%\usepackage[margin=1in]{geometry}%
+%\usepackage[disable]{todonotes}%
+%}
+
+\usepackage[margin=1in]{geometry}
+\captionsetup[table]{labelfont=bf,textfont=bf,labelsep=newline}
+
+\usepackage{scrextend}	%Footnote referencing
+\usepackage{longtable}	%Break tables onto several pages
+
+
+
+% *****************************************************************
+% Estout related things
+% *****************************************************************
+\newcommand{\sym}[1]{\rlap{#1}}
+
+\makeatletter
+\let\estinput=\@@input 			% define a new input command so that we can still flatten the document
+
+\newcommand{\estwide}[3]{
+	\vspace{.75ex}{
+		\begin{tabular*}
+			{\textwidth}{@{\hskip\tabcolsep\extracolsep\fill}l*{#2}{#3}}
+			\toprule
+			\estinput{#1}
+			\bottomrule
+			\addlinespace[.75ex]
+		\end{tabular*}
+	}
+}	
+
+
+\newcommand{\estwidels}[3]{
+	\vspace{.75ex}{
+		\begin{tabular*}
+			{9in}{@{\hskip\tabcolsep\extracolsep\fill}l*{#2}{#3}} %letter paper is 8.5 x 11in, 1in margins
+			\toprule
+			\estinput{#1}
+			\bottomrule
+			\addlinespace[.75ex]
+		\end{tabular*}
+	}
+}	
+
+
+\newcommand{\estauto}[3]{
+	\vspace{.75ex}{
+		\begin{tabular}{l*{#2}{#3}}
+			\toprule
+			\estinput{#1}
+			\bottomrule
+			\addlinespace[.75ex]
+		\end{tabular}
+	}
+}
+
+% Allow line breaks with \\ in specialcells
+\newcommand{\specialcell}[2][c]{%
+	\begin{tabular}[#1]{@{}c@{}}#2\end{tabular}}
+
+% *****************************************************************
+% Custom subcaptions
+% *****************************************************************
+% Note/Source/Text after Tables
+\newcommand{\figtext}[1]{
+	\vspace{-1.9ex}
+	\captionsetup{justification=justified,font=footnotesize}
+	\caption*{\hspace{6pt}\hangindent=1cm #1}
+}
+\newcommand{\fignote}[1]{\figtext{\emph{Note:~}~#1}}
+
+\newcommand{\figsource}[1]{\figtext{\emph{Source:~}~#1}}
+
+% Add significance note with \starnote
+\newcommand{\starnote}{\figtext{Significance levels: * 0.1, ** 0.05, *** 0.01. p-values in parentheses.}}
+\newcommand{\starnoteexp}{\figtext{Significance levels: * 0.1, ** 0.05, *** 0.01.}}
+
+% *****************************************************************
+% siunitx
+% *****************************************************************
+\usepackage{siunitx} % centering in tables
+\sisetup{
+	detect-mode,
+	tight-spacing = true,
+	group-digits	= false ,
+	input-signs = ,
+	input-symbols = () [ ] - + *, %Using S[] formats requires changing this one...
+	input-open-uncertainty = ,
+	input-close-uncertainty = ,
+	table-align-text-post = false,
+	table-text-alignment = center,
+	table-format	= 4.4
+}
+
+
+
+
+% *****************************************************************
+% Document setup
+% *****************************************************************
+
+\begin{document}
+
+\setlist{noitemsep}                             % Reduce space between list items
+
+% Define commands for titles and sections
+\newcommand{\tit}{Paper Title}
+
+\newcommand{\ack}{We appreciate the helpful comments from []. All errors are ours.}
+
+%Abstract:
+\newcommand{\abs}{\noindent We study ...
+}
+
+\title{\tit\ifsubmit{}{\thanks{\ack}}}
+
+
+\ifsubmit{}{\author{Vesa Pursiainen\thanks{University of St.Gallen and Swiss Finance Institute, E-mail: vesa.pursiainen@unisg.ch}
+}}
+
+
+\date{July 2022}
+
+\maketitle
+\thispagestyle{empty}
+\begin{abstract}
+  \abs
+\end{abstract}
+
+
+\medskip
+
+\textit{JEL classification}: []
+
+\medskip
+\textit{Keywords}:[]
+
+
+
+\cleardoublepage
+\doublespacing		% select spacing
+\setcounter{page}{1}	% set page number
+
+\section{Introduction}
+
+
+\section{Relevant literature}
+
+
+
+\section{Data and methodology}
+
+
+\section{Results}
+
+
+
+\section{Conclusion}
+
+
+
+
+
+
+%REFERENCES:
+\clearpage
+\bibliography{crypto_inflation}{}
+\bibliographystyle{jf}
+\clearpage
+
+
+
+
+
+
+
+% Figure 1: Distribution of Forward and Realized FX
+\begin{figure}[!htb]
+    \centering
+    \caption{Distribution of Expected and Realized FX}
+    \label{fig:fx-measure-hist-full}
+    \captionsetup{singlelinecheck=off,font=small}
+    \caption*{
+        This figure shows the distribution of \textit{expected FX},
+        \textit{realized FX}, and their difference at the fund level.
+        \textit{Expected FX} is the fund-level size-weighted average of the
+        annualized five-year forward discount across a fund's investments (see
+        Equation~\ref{eq:forward_fx}). \textit{Realized FX} is the corresponding
+        size-weighted average of ex post FX movements over the following five
+        years. The left panel covers all funds; the right panel restricts to
+        funds with investments in foreign currencies. Panel A includes the full
+        sample of funds, including funds with missing FX measures or performance
+        data, without vintage or status filtering. Panel B includes our fund
+        returns sample, which requires nonmissing FX and performance data and
+        retains funds that are liquidated or have a vintage before 2014.
+    }
+    \caption*{\textbf{Panel A: Full sample}}
+    \includegraphics[width=\textwidth]{Figures/fx_measure_hist_combined_full.png}
+\end{figure}
+\clearpage
+
+% Figure 2: Distribution of Forward and Realized FX
+\begin{figure}[!htb]
+	\captionsetup{singlelinecheck=off,font=small}
+ 	\caption*{\textbf{Panel B: Fund returns sample}}
+	\includegraphics[width=\textwidth]{Figures/fx_measure_hist_combined.png}
+\end{figure}
+\clearpage
+
+
+
+
+
+   
+% Table 4: Expected FX and Fund Performance
+\begin{landscape}
+\begin{table}[h]
+    \caption{Expected FX and Fund Performance}
+    \label{table:perf-forward-fx-full}
+    \small
+        This table reports regressions of fund performance on \textit{expected FX} for all funds in the fund returns sample (Panel A) and restricting to funds with investments in foreign currencies (Panel B). The dependent variables are net IRR (columns 1–3) and MOIC (columns 4–6). Standard errors are two-way clustered by vintage and fund currency. Significance levels: * 10\%, ** 5\%, *** 1\%.
+    \newline
+%    \newline
+    \subcaption*{Panel A: All funds}
+	\small\estwidels{Tables/perf_forward_fx_full.tex}{20}{c}
+\end{table}
+\end{landscape}
+\clearpage
+    
+
+
+
+
+
+\end{document}

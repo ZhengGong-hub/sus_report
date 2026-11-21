@@ -1,0 +1,51 @@
+\section{Empirical strategy}
+The regressions relate environmental outcomes to previously reported actions,
+conditional on report-derived and financial controls and the specified fixed
+effects. The estimates are conditional associations rather than established
+causal effects.
+
+\placeholder{Develop the identification argument and motivate the final specifications.}
+
+\subsection{Alternative action-variable setups}
+We estimate three alternative sets of action indicators for each applicable
+outcome. These are separate specifications, not three sets of variables combined
+in one regression. Each indicator records a reported action in the prior-year
+one-year reporting window. The setups differ in the granularity and scope of
+the action variables, not in the outcome definition.
+
+\subsubsection{Tier 2: detailed actions}
+The Tier 2 specification starts with 30 action-specific indicators, including
+energy efficiency, fuel switching, renewable-electricity procurement and
+supplier engagement. It includes actions across the taxonomy's emissions scopes,
+regardless of the scope of the dependent variable. This specification distinguishes
+individual actions rather than summarizing them into broad groups. The number
+of estimated coefficients can be smaller after variation and collinearity checks.
+
+\subsubsection{Tier 1: broad action groups}
+The Tier 1 specification uses five indicators: Scope 1, Scope 2, Scope 3 upstream,
+Scope 3 downstream, and carbon removal and offsets. A group can be flagged by an
+action assigned to that group or by a broader scope-level action not separately
+itemized in Tier 2. This specification summarizes reported actions at a coarser
+level; its coefficients describe broad groups, not particular technologies.
+
+\subsubsection{Scope-matched: actions aligned with the outcome}
+The scope-matched specification retains only Tier 2 indicators assigned to the
+same emissions scope as the outcome. In the current taxonomy, Scope 1 outcomes
+use six Scope 1 actions; both location-based and market-based Scope 2 outcomes
+use four Scope 2 actions; and Scope 3 downstream outcomes use seven downstream
+actions, before filtering. Cross-scope aggregate outcomes without a single
+assigned scope do not receive a matched specification. Matching here refers to
+the taxonomy's emissions-scope assignment, not to matching treated and control
+companies, and does not establish a causal effect.
+
+\subsection{Pooled and separate estimation}
+Within each setup, the pooled model includes all retained action indicators
+jointly. Each separate model includes just one of those indicators, together
+with the same controls and fixed effects. A pooled coefficient therefore
+conditions on the other included actions; a separate coefficient does not.
+The separate estimates are shown together for comparison, but come from
+different regressions and do not share a single model-level goodness-of-fit
+statistic. Within a given outcome, transformation and setup, the two modes use
+the same eligible observations and winsorization cutoffs. Log-level and
+change-in-log specifications may have different samples and fixed effects,
+as reported in the figure panels.

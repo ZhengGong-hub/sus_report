@@ -11,7 +11,9 @@ import pandas as pd
 
 from carbontax.paths import (panel_csv, regression_results_csv, regression_results_dir,
                              regression_spec_dir, regression_summary_md, regression_tables_dir)
-from carbontax.regression.estimator import count_switchers, fe_ols
+from carbontax.regression.estimator import count_switchers, fe_ols, sample_hash
+from carbontax.regression.action_measures import ACTION_MEASURES, action_terms, measures_for_cell
+from carbontax.regression.factor_controls import FactorControls
 from carbontax.regression.outcomes import TOTAL_REVENUE
 from carbontax.taxonomy import GOVERNANCE_FLAGS, MEASURE_SCOPE, TIER1_BUCKETS
 
@@ -21,7 +23,7 @@ CELL = ["companyid", "year"]     # panel key, and the join key the lag merge use
 
 # what makes one grid cell — and so one row of results.csv, one subfolder, one regression.
 # Each outcome transformation is a separate model and output folder.
-SPEC_KEYS = ["regressors", "y", "window", "lag", "fe", "transform"]
+SPEC_KEYS = ["regressors", "y", "window", "lag", "fe", "transform", "action_measure"]
 
 # outcome transforms. delta_log needs a <col>_prev in the panel — regression.panel.previous_year_extra
 # controls which columns get one. It differences away the firm's level, so with company FE also on
@@ -75,14 +77,30 @@ REGRESSOR_SETS = {
 SCOPED_SETS = ("scope_matched", "scope_mismatched")
 
 
-def flags_for(fam: str, y_col: str, outcome_scope: dict) -> list[str]:
+def flags_for(fam: str, y_col: str, outcome_scope: dict, action_measure="dummy") -> list[str]:
     """Which dummies go on the right-hand side for this family × outcome."""
     if fam not in SCOPED_SETS:
-        return REGRESSOR_SETS[fam]
+        return action_terms(REGRESSOR_SETS[fam], action_measure)
     matched = [f"tier2_{m}_any" for m, s in MEASURE_SCOPE.items() if s == outcome_scope[y_col]]
     if fam == "scope_matched":
-        return matched
-    return [f for f in REGRESSOR_SETS["tier2"] if f not in matched]
+        return action_terms(matched, action_measure)
+    return action_terms([f for f in REGRESSOR_SETS["tier2"] if f not in matched], action_measure)
+
+
+def validate_action_samples(table):
+    """Check exact identities, not just equal sample sizes, across estimable encodings."""
+    keys = [k for k in SPEC_KEYS if k != "action_measure"]
+    checks = ["complete_case_hash", "sample_hash", "n_obs", "n_firms", "winsorization_audit"]
+    grouped = table.groupby(keys, sort=False)
+    varying = grouped[checks].nunique(dropna=False)
+    if varying.gt(1).any(axis=None):
+        raise ValueError("Action versions/modes have different samples or winsorization cutoffs: "
+                         + str(varying[varying.gt(1).any(axis=1)].index.tolist()))
+    audit = grouped[checks].first()
+    audit["action_measures"] = grouped.action_measure.agg(lambda x: ";".join(dict.fromkeys(x)))
+    audit["n_action_measures"] = grouped.action_measure.nunique()
+    audit["samples_equal"] = True
+    return audit.reset_index()
 
 
 def _md_table(frame: pd.DataFrame) -> str:
@@ -118,6 +136,7 @@ def winsorize(frame: pd.DataFrame, columns: list[str], tail: float) -> tuple[pd.
 
 class Regressor:
     def __init__(self, run_name: str, section: dict):
+        self.report_section = dict(section)
         self.run_name = run_name
         self.windows = section["window"]
         self.outcomes = section["outcomes"]
@@ -152,6 +171,11 @@ class Regressor:
         unknown = [c for c in self.controls if c not in CONTROL_BUILDERS]
         if unknown:
             raise ValueError(f"unknown controls {unknown}; have {sorted(CONTROL_BUILDERS)}")
+        self.factor_controls = (FactorControls(section["factor_controls"])
+                                if section.get("factor_controls") else None)
+        self.controls = list(self.controls)
+        if self.factor_controls:
+            self.controls += self.factor_controls.columns + self.factor_controls.indicators
         if not isinstance(self.outcomes, list) or not self.outcomes:
             raise ValueError(f"outcomes must be a non-empty list of panel columns, got {self.outcomes!r}")
         if not isinstance(self.lags, list) or not self.lags:
@@ -197,6 +221,19 @@ class Regressor:
         absent = [c for c in self.outcomes if c not in panel.columns]
         if absent:
             raise KeyError(f"outcome columns absent from the panel: {absent}")
+        if self.factor_controls:
+            panel, annual, coverage = self.factor_controls.attach(panel)
+            root = os.path.dirname(panel_csv(self.run_name))
+            annual.to_csv(os.path.join(root, "factor_controls.csv"), index=False)
+            coverage.to_csv(os.path.join(root, "factor_control_coverage.csv"), index=False)
+            with open(os.path.join(root, "factor_control_settings.json"), "w") as f:
+                json.dump({**self.factor_controls.config,
+                           "lookup": self.factor_controls.lookup.to_dict("records"),
+                           "timing": f"December 31 of outcome fiscal-year label minus {self.factor_controls.year_offset}; independent of report lag",
+                           "missing_policy": "Resolve IID, backward-match nonmissing values, then equal-weight same-cutoff panel-company mean; include factor missingness indicators. No donors: leave missing.",
+                           "imputation": "Automatic; means computed before window expansion and regression sample selection"}, f, indent=2)
+            logger.info("Factor controls attached without changing panel row count; coverage:\n%s",
+                        coverage.to_string(index=False))
         logger.info("Panel: %d rows, %d companies", len(panel), panel.companyid.nunique())
 
         # one regression per (family, outcome, window, lag) — separate models, never a shared RHS
@@ -204,31 +241,48 @@ class Regressor:
                               for window in self.windows for lag in self.lags
                               for transform in self.outcome_transforms
                               for fe in self.fixed_effects_by_transform[transform]
+                              for action_measure in measures_for_cell(window, lag)
                               for r in self._estimate(panel, y_col, fam, window, lag, fe, transform,
-                                                      regression_mode="both")])
+                                                      regression_mode="both", action_measure=action_measure)])
+        if table.empty:
+            raise ValueError("No estimable specifications; check sample coverage and control availability")
         dest = regression_results_csv(self.run_name)
+        validate_action_samples(table).to_csv(
+            os.path.join(os.path.dirname(dest), "action_measure_sample_audit.csv"), index=False)
         table.to_csv(dest, index=False)
         # the estimated count, not the grid product: thin cells are skipped and never appear
-        planned = (len(self.regressors) * len(self.outcomes) * len(self.windows)
-                   * len(self.lags) * sum(len(v) for v in self.fixed_effects_by_transform.values()))
+        planned = (len(self.regressors) * len(self.outcomes)
+                   * sum(len(measures_for_cell(w, k)) for w in self.windows for k in self.lags)
+                   * sum(len(v) for v in self.fixed_effects_by_transform.values()))
         estimated = table.groupby(SPEC_KEYS + ["regression_mode", "model_dummy"]).ngroups
         logger.info("Wrote %d coefficient rows over %d models from %d planned specification cells → %s",
                     len(table), estimated, planned, dest)
         self._write_spec_folders(table)
-        for mode, block in table.groupby("regression_mode", sort=False):
-            self._write_summary(block, mode)
+        for (mode, action_measure), block in table.groupby(["regression_mode", "action_measure"], sort=False):
+            self._write_summary(block, mode, action_measure)
         with open(regression_summary_md(self.run_name), "w") as f:
             f.write("# Regression results\n\n"
+                    "[Paper draft and combined results (PDF)](results/regression_results.pdf)\n\n"
                     "[Pooled: all family dummies jointly](summary_pooled.md)\n\n"
                     "[Separate: one dummy per model](summary_separate.md)\n\n"
                     "Both versions retain the same controls, fixed effects and winsorization. "
                     "Within a specification they use the same complete-case sample and cutoffs.\n")
+            for action_measure, label in ACTION_MEASURES.items():
+                if action_measure != "dummy":
+                    f.write(f"\n## {label}\n\n"
+                            f"[Pooled](summary_pooled_{action_measure}.md) · "
+                            f"[Separate](summary_separate_{action_measure}.md)\n\n"
+                            "Window 1, lags 0/1; coefficients per 10-percentage-point increase.\n")
         from carbontax.regression.plots import write_coefficient_plots
         graphs = write_coefficient_plots(
             table, os.path.join(regression_results_dir(self.run_name), "graphs"),
             controls=self.controls, fe_order=[fe_label(fe) for fe in self.fixed_effects],
-            min_switchers=self.min_switchers)
+            min_switchers=self.min_switchers,
+            control_labels=(self.factor_controls.labels
+                            if self.factor_controls else None))
         logger.info("Wrote %d coefficient plots", len(graphs))
+        from carbontax.regression.paper_report import write_report
+        write_report(self.run_name, self.report_section, table)
         return table
 
     def _add_sector(self, panel: pd.DataFrame) -> pd.DataFrame:
@@ -265,10 +319,12 @@ class Regressor:
         os.makedirs(root, exist_ok=True)
 
         written = set()
-        for (fam, y_col, window, lag, fe, transform, mode), block in table.groupby(
+        for (fam, y_col, window, lag, fe, transform, action_measure, mode), block in table.groupby(
                 SPEC_KEYS + ["regression_mode"], sort=False):
             name = spec_name(fam, y_col, int(window), int(lag), fe.split("+") if fe != "none" else [], transform)
             folder = regression_spec_dir(self.run_name, name)
+            if action_measure != "dummy":
+                folder = os.path.join(folder, action_measure)
             os.makedirs(folder, exist_ok=True)
             block.to_csv(os.path.join(folder, f"results_{mode}.csv"), index=False)
             open(os.path.join(folder, f"summary_{mode}.md"), "w").write(
@@ -297,7 +353,7 @@ class Regressor:
             overview[col] = overview[col].map("{:.4f}".format)
         lines = [f"# {fam} · `{y_col}` · {block.iloc[0]['transform']} · window {window} "
                  f"· lag {lag} · fe {fe} · separate", "",
-                 "One dummy per model, with the same controls, fixed effects, eligible sample "
+                 "One action variable per model, with the same controls, fixed effects, eligible sample "
                  "and winsorization cutoffs as the pooled specification. "
                  "Each row has its own R²; there is no joint R² for this collection.", "",
                  _md_table(overview), ""]
@@ -310,7 +366,8 @@ class Regressor:
                       block: pd.DataFrame) -> str:
         b = block.copy()
         b["stars"] = np.select([b.p < 0.01, b.p < 0.05, b.p < 0.10], ["***", "**", "*"], "")
-        flags = flags_for(fam, y_col, self.outcome_scope) if fam in SCOPED_SETS else REGRESSOR_SETS[fam]
+        action_measure = block.iloc[0].get("action_measure", "dummy")
+        flags = flags_for(fam, y_col, self.outcome_scope, action_measure)
         mode = block.iloc[0].get("regression_mode", "pooled")
         if mode == "separate":
             flags = [block.iloc[0].model_dummy]
@@ -331,7 +388,10 @@ class Regressor:
         r2_txt = "Within-R²" if fe != "none" else "R²"
         return "\n".join([
             f"# {fam} · `{y_col}` · {r['transform']} · window {window} · lag {lag} · fe {fe} · {mode}", "",
-            f"`{lhs} ~ {len(flags)} {fam} dummies + {controls}{fe_txt}`", "",
+            f"Action measure: {ACTION_MEASURES[action_measure]}. "
+            + ("Dummy coefficients compare 0 to 1." if action_measure == "dummy" else
+               "Share coefficients are per 10-percentage-point increase (share divided by 0.1)."), "",
+            f"`{lhs} ~ {len(flags)} {fam} action variables + {controls}{fe_txt}`", "",
             f"- Sample: **{int(r.n_obs):,}** company-years over **{int(r.n_firms):,}** firms",
             f"- Standard errors: {SE_LABEL[bool(self.cluster)]} (`{r.vcov}`)",
             f"- Flags: {len(flags) - int(r.n_dropped_flags)} estimated, {int(r.n_dropped_flags)} "
@@ -341,7 +401,7 @@ class Regressor:
             f"- Winsorization: {100 * self.winsor_tail:g}% in each tail; "
             f"{'transformed outcome only' if self.winsor_scope == 'outcome' else 'transformed outcome and continuous controls'}. "
             "Cutoffs use complete cases before fixed-effect singleton removal.", "",
-            "`***` p<0.01, `**` p<0.05, `*` p<0.10. `switchers` = firms whose flag changes over "
+            "`***` p<0.01, `**` p<0.05, `*` p<0.10. `switchers` = firms whose selected action variable changes over "
             "time; the min_switchers filter applies only with company fixed effects.", "",
             _md_table(show), "",
             f"Full precision and model identifiers in `results_{mode}.csv` beside this file.", "",
@@ -355,7 +415,7 @@ class Regressor:
 
     def _estimate(self, panel: pd.DataFrame, y_col: str, fam: str, window: int, lag: int,
                   fe: list[str], transform: str | None = None,
-                  regression_mode: str = "pooled") -> list[dict]:
+                  regression_mode: str = "pooled", action_measure: str = "dummy") -> list[dict]:
         if regression_mode not in ("pooled", "separate", "both"):
             raise ValueError(f"Unknown regression mode: {regression_mode}")
         if transform is None:
@@ -380,8 +440,12 @@ class Regressor:
                              "(window 1).")
         record(f"Panel (window {window})", d)
         controls = list(self.controls)
-        for c in controls:
+        report_controls = [c for c in controls if c in CONTROL_BUILDERS]
+        factor_controls = [c for c in controls if c not in CONTROL_BUILDERS]
+        for c in report_controls:
             d[c] = CONTROL_BUILDERS[c](d)
+        if any(c not in d for c in factor_controls):
+            raise KeyError("Factor controls are missing; attach annual factors before estimation")
         # Source lagged X from all report rows, independent of outcome eligibility.
         lag_source = d.copy()
         d = d[d[y_col].notna()]
@@ -408,7 +472,7 @@ class Regressor:
             logger.info("SKIP %s / %s / lag %d / fe %s: outcome has no scope in outcome_scope",
                         fam, y_col, lag, fe_label(fe))
             return []
-        flags = flags_for(fam, y_col, self.outcome_scope)
+        flags = flags_for(fam, y_col, self.outcome_scope, action_measure)
         missing = [f for f in flags if f not in d.columns]
         if missing:
             raise KeyError(f"{fam} flags absent from the panel: {missing}")
@@ -417,17 +481,28 @@ class Regressor:
         # A control describing the outcome instead (log_revenue) would want the opposite.
         if "report_measures_eligible" not in d:
             raise KeyError("Panel lacks report_measures_eligible; rebuild with carbontax-panel")
-        d = self._apply_lag(d, flags + controls + ["report_measures_eligible"],
+        # External factors already refer to the outcome year's prior December.
+        # Only report-derived measures/controls move with the report lag.
+        d = self._apply_lag(d, flags + report_controls + ["report_measures_eligible"],
                             lag, source=lag_source)
         d = d[d.report_measures_eligible.eq(True)]
         record(f"Report matching eligible at lag {lag}", d)
-        d = d.dropna(subset=flags + controls)
-        record(f"Measures and controls available at lag {lag}", d)
+        d = d.dropna(subset=flags + report_controls)
+        record(f"Measures and report controls available at lag {lag}", d)
+        if factor_controls:
+            d = d.dropna(subset=factor_controls)
+            record("Prior-December financial controls available", d)
         # not for pyfixest, which drops NaN rows itself — this is so the switcher counts and the
         # zero-variance control check below are computed on the rows the regression actually uses
         d = d.dropna(subset=["dep_y"] + flags + controls + fe
                         + ([self.cluster] if self.cluster else []))
         record("Complete measures, controls and FE", d)
+        complete_case_hash = sample_hash(d)
+        if action_measure != "dummy":
+            if not d[flags].ge(0).all(axis=None) or not d[flags].le(1).all(axis=None):
+                raise ValueError("Action shares must lie in [0, 1]")
+            # A one-unit RHS increase now means a 0.1 increase in the original share.
+            d[flags] = d[flags].astype(float) / 0.1
         # A thin cell is a fact about the data, not a broken config, so it is skipped rather than
         # raised on: a grid is expected to have corners a sparse outcome cannot fill. Structural
         # problems above (absent columns, unknown config) still raise.
@@ -439,7 +514,7 @@ class Regressor:
 
         winsor_cols = ["dep_y"]
         if self.winsor_scope == "continuous":
-            winsor_cols += [c for c in controls if c != "filed_this_year"]
+            winsor_cols += [c for c in controls if c != "filed_this_year" and not c.endswith("__imputed")]
         d, winsor_audit = winsorize(d, winsor_cols, self.winsor_tail)
 
         # switcher counts are reported either way, but only gate the regressor set when the firm
@@ -469,6 +544,8 @@ class Regressor:
                                    "Firm-years": f"{diag['n_obs']:,}",
                                    "Companies": f"{diag['n_firms']:,}"}]
             results.extend([{"y": y_col, "transform": transform, "regressors": fam,
+                 "action_measure": action_measure, "action_unit": 1.0 if action_measure == "dummy" else 0.1,
+                 "complete_case_hash": complete_case_hash,
                  "regression_mode": mode, "model_dummy": dummy,
                  "window": window, "lag": lag,
                  "sample_source": sample_source,
@@ -480,8 +557,8 @@ class Regressor:
                  "n_family_filtered": len(flags) - len(kept),
                  **row, "switchers": switchers.get(row["term"], np.nan), **diag}
                 for row in terms.to_dict("records")])
-        logger.info("%s / %s / %s / w%d lag%d / %s: fitted %d models",
-                    fam, y_col, transform, window, lag, fe_label(fe), len(models))
+        logger.info("%s / %s / %s / w%d lag%d / %s / %s: fitted %d models",
+                    fam, y_col, transform, window, lag, fe_label(fe), action_measure, len(models))
         return results
 
     @staticmethod
@@ -496,15 +573,17 @@ class Regressor:
         past["year"] = past["year"] + lag
         return d.drop(columns=cols).merge(past, on=CELL, how="left", validate="one_to_one")
 
-    def _write_summary(self, table: pd.DataFrame, mode: str = "pooled") -> None:
+    def _write_summary(self, table: pd.DataFrame, mode: str = "pooled", action_measure="dummy") -> None:
         # an empty controls list is legal, so the term only appears when there is one
         controls = f"{', '.join(self.controls)} + " if self.controls else ""
         lhs = " / ".join(LHS_LABEL[t] for t in self.outcome_transforms)
-        lines = [f"# Regression results — {mode}", "",
-                 "All family dummies enter jointly." if mode == "pooled" else
-                 "Each dummy is fitted separately with the same controls and fixed effects. "
-                 "R² and other model diagnostics are reported per dummy in the individual summaries.", "",
-                 f"`{lhs} ~ <adoption dummies at t-lag> + {controls}<fixed effects>`. "
+        lines = [f"# Regression results — {mode} — {ACTION_MEASURES[action_measure]}", "",
+                 "Dummy coefficients compare 0 to 1." if action_measure == "dummy" else
+                 "Share coefficients represent a 10-percentage-point increase; window 1, lags 0/1.", "",
+                 "All family action variables enter jointly." if mode == "pooled" else
+                 "Each action variable is fitted separately with the same controls and fixed effects. "
+                 "R² and other model diagnostics are reported per action variable in the individual summaries.", "",
+                 f"`{lhs} ~ <action variables at t-lag> + {controls}<fixed effects>`. "
                  f"Standard errors {SE_LABEL[bool(self.cluster)]}. One regression per "
                  f"family × outcome × transformation × window × lag × fixed-effect set — the families are separate "
                  f"models, never a shared right-hand side, and a lag replaces the contemporaneous "
@@ -551,7 +630,7 @@ class Regressor:
                         models = block[block.spec == lab]
                         lines.append(f"- {lab}: separate models; n={int(models.n_obs.min()):,}–"
                                      f"{int(models.n_obs.max()):,}; "
-                                     f"{models.term.nunique()} dummy coefficients shown.")
+                                     f"{models.term.nunique()} action coefficients shown.")
                         continue
                     lines.append(f"- {lab}: n={int(r.n_obs):,} over {int(r.n_firms):,} firms, "
                                  f"{'R²' if r.fe == 'none' else 'within-R²'}={r.r2_within:.3f}, "
@@ -562,6 +641,7 @@ class Regressor:
         lines += ["", f"Each specification’s `summary_{mode}.md` in `results/tables/` includes a sample audit "
                   "showing retained reports, usable firm-years, and companies at each restriction.", "",
                   f"Controls and full diagnostics are in `{regression_results_csv(self.run_name)}`."]
-        dest = regression_summary_md(self.run_name).replace("summary.md", f"summary_{mode}.md")
+        suffix = "" if action_measure == "dummy" else "_" + action_measure
+        dest = regression_summary_md(self.run_name).replace("summary.md", f"summary_{mode}{suffix}.md")
         open(dest, "w").write("\n".join(lines) + "\n")
         logger.info("Wrote summary → %s", dest)

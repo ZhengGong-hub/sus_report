@@ -14,7 +14,7 @@ def main() -> None:
     setup_logging()
     cfg = load_run_config(CONFIG_PATH)
     BatchInputPreparer(cfg["run_name"], stage_section(cfg, "prepare_batch_input"),
-                       cfg["data"]).run()
+                       cfg["data"], extraction=cfg.get("extraction"), run_config=cfg).run()
 
 
 if __name__ == "__main__":

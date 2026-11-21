@@ -2,10 +2,19 @@
 
 from __future__ import annotations
 
+import hashlib
+
 import pandas as pd
 import pyfixest as pf
 
 UNIT = "companyid"  # the panel's unit dimension, used for the firm count when nothing is absorbed
+
+
+def sample_hash(frame):
+    """Identity of the observations, independent of regressor encoding or row order."""
+    keys = [c for c in [UNIT, "year"] if c in frame]
+    rows = frame[keys].astype(str).sort_values(keys)
+    return hashlib.sha256(rows.to_csv(index=False).encode()).hexdigest()
 
 
 def fe_ols(frame: pd.DataFrame, y_col: str, x_cols: list[str],
@@ -46,6 +55,7 @@ def fe_ols(frame: pd.DataFrame, y_col: str, x_cols: list[str],
         r2 = float(fit._r2)
 
     diagnostics = {"n_obs": int(fit._N), "n_firms": n_firms,
+                   "sample_hash": sample_hash(fit._data),
                    "fe": "+".join(fe_cols) if fe_cols else "none",
                    "vcov": f"CRV1:{cluster_col}" if cluster_col else "HC1",
                    "n_clusters": int(fit._G[0]) if cluster_col else 0,

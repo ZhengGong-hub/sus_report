@@ -1,0 +1,48 @@
+\documentclass[12pt,letterpaper]{article}
+\input{paper/template.tex}
+% The report builder supplies this path; the default supports direct compilation.
+\providecommand{\ResultsRoot}{batch_folder/test_trucost/regression/results}
+\title{Reported carbon measures and corporate emissions}
+\author{\placeholder{Authors and affiliations to be confirmed}}
+\date{\today}
+\begin{document}
+\hypersetup{pageanchor=false}
+\maketitle
+\thispagestyle{empty}
+\begin{abstract}
+Working draft for reviewing empirical specifications. The results section is generated
+from the regression output; interpretation and the research narrative remain provisional.
+\end{abstract}
+\medskip
+\noindent\textit{JEL classification}: \placeholder{To be added}
+\medskip
+
+\noindent\textit{Keywords}: \placeholder{To be added}
+\clearpage
+\pagenumbering{roman}
+\hypersetup{pageanchor=true}
+\begingroup
+\singlespacing
+\small
+\setlength{\parskip}{0pt}
+\tableofcontents
+\endgroup
+\clearpage
+\pagenumbering{arabic}
+\doublespacing
+\input{paper/sections/introduction.tex}
+\input{paper/sections/literature.tex}
+\input{paper/sections/data_methods.tex}
+\input{\ResultsRoot/paper_data.tex}
+\input{paper/sections/empirical_strategy.tex}
+\input{\ResultsRoot/paper_methods.tex}
+\clearpage
+\begingroup
+\singlespacing
+\input{\ResultsRoot/paper_results.tex}
+\endgroup
+\clearpage
+\input{paper/sections/conclusion.tex}
+% When citations are added, use \bibliography{paper/references} and run BibTeX.
+\bibliographystyle{paper/jf}
+\end{document}

@@ -1,0 +1,22 @@
+{
+  "definition": "Indicator=1 if at least two distinct Tier-2 S1 action categories are positive in the lagged company-year; broad S1 not used. Zero includes both zero and exactly one category. Not two chunks and not necessarily co-occurrence within the same chunk.",
+  "six_categories": [
+    "tier2_energy_efficiency_any",
+    "tier2_fuel_switching_any",
+    "tier2_onsite_renewables_any",
+    "tier2_fgas_substitution_any",
+    "tier2_methane_fugitive_any",
+    "tier2_process_emissions_any"
+  ],
+  "outcome": "log Scope 1 emissions intensity",
+  "lag": 1,
+  "sample": "Same matched common sample and fixed outcome winsorization as previous union test. Company/year FE, firm-clustered CRV1; other Tier-1 flags retained in joint specification and excluded in separate specification; original run-specific controls retained.",
+  "baseline_observations": 4791,
+  "baseline_firms": 1186,
+  "filters": "Retain 100/95/90 percent by fixed peak log market cap ranking, minimum usable years 2/3; all samples >=500 firms. Size is retrospective and currency units not independently verified.",
+  "winsor_bounds": [
+    -2.9374633654300153,
+    8.241632209461372
+  ],
+  "tests": "Any-one repeated as validation. Only requested >=2 added; no search of thresholds >=3 through >=6."
+}

@@ -1,0 +1,13 @@
+{
+  "id": "source_aligned",
+  "revision": "compact-assessments-review-2026-11-17",
+  "status": "draft",
+  "postprocessor": "source_aligned",
+  "sha256": {
+    "prompt.txt": "f628ea89e361cb99b7c3e51f0c22ec624d4395f585931e8d626135f32b4ef636",
+    "schema.json": "7a1cbe941ac558e10ad4c7975918724e4f8e303c692e0622457acdcf8be24aea",
+    "taxonomy.json": "e23a2eb674c6125c4f92008a3bd6a18ddf7223f4500ee3e6f86fcd13cd7ad48e",
+    "coding_guide.md": "ce5e3d110ebc2ebcdbb88763b95e84030767d7b6f162833bfc1724b933aff6a4",
+    "sources.md": "0cdff94f544e7dcd847fdd51c043962b37f691a4ce158a5ab502e6dadabcffae"
+  }
+}

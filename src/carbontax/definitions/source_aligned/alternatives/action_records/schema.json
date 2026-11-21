@@ -1,0 +1,201 @@
+{
+  "name": "source_aligned_actions",
+  "strict": true,
+  "schema": {
+    "type": "object",
+    "properties": {
+      "actions": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "description": {
+              "type": "string"
+            },
+            "action_kind": {
+              "type": "string",
+              "enum": [
+                "physical_intervention",
+                "management_activity",
+                "energy_procurement",
+                "removal",
+                "offset",
+                "unclear"
+              ]
+            },
+            "mechanisms": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "energy_efficiency",
+                  "electrification",
+                  "fuel_switching",
+                  "renewable_energy",
+                  "product_material_change",
+                  "supply_chain_decarbonisation",
+                  "fugitive_control",
+                  "process_change",
+                  "carbon_capture",
+                  "operational_practice",
+                  "management",
+                  "procurement",
+                  "removal",
+                  "offset",
+                  "other",
+                  "unspecified"
+                ]
+              }
+            },
+            "targeted_sources": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "s1_stationary_combustion",
+                  "s1_mobile_combustion",
+                  "s1_process",
+                  "s1_fugitive",
+                  "s2_purchased_energy",
+                  "s3_upstream",
+                  "s3_downstream",
+                  "s3_unspecified",
+                  "unspecified"
+                ]
+              }
+            },
+            "secondary_effects": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "s1_stationary_combustion",
+                      "s1_mobile_combustion",
+                      "s1_process",
+                      "s1_fugitive",
+                      "s2_purchased_energy",
+                      "s3_upstream",
+                      "s3_downstream",
+                      "s3_unspecified",
+                      "unspecified"
+                    ]
+                  },
+                  "direction": {
+                    "type": "string",
+                    "enum": [
+                      "increase",
+                      "decrease",
+                      "unclear"
+                    ]
+                  }
+                },
+                "required": [
+                  "source",
+                  "direction"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "boundary": {
+              "type": "string",
+              "enum": [
+                "own_operations",
+                "upstream",
+                "downstream",
+                "mixed",
+                "unclear"
+              ]
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "operational",
+                "underway",
+                "planned_approved",
+                "ceased",
+                "unclear"
+              ]
+            },
+            "timing": {
+              "type": "string",
+              "enum": [
+                "new_in_reporting_period",
+                "ongoing_in_reporting_period",
+                "historical_only",
+                "unclear"
+              ]
+            },
+            "implementation_year": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "time_text": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "equipment_or_process": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "site_or_project": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "evidence": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "ambiguity": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "mechanism",
+                  "source",
+                  "boundary",
+                  "status",
+                  "timing",
+                  "conflict"
+                ]
+              }
+            }
+          },
+          "required": [
+            "description",
+            "action_kind",
+            "mechanisms",
+            "targeted_sources",
+            "secondary_effects",
+            "boundary",
+            "status",
+            "timing",
+            "implementation_year",
+            "time_text",
+            "equipment_or_process",
+            "site_or_project",
+            "evidence",
+            "ambiguity"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "actions"
+    ],
+    "additionalProperties": false
+  }
+}

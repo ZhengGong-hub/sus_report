@@ -1,0 +1,32 @@
+{
+  "trucost_v1": {
+    "common_complete_cases": 5130,
+    "S1_changed": 663,
+    "zero_to_one": 315,
+    "one_to_zero": 348,
+    "firms_affected": 499,
+    "test_positive_rate": 0.7828460038986355,
+    "new_positive_rate": 0.7764132553606238,
+    "raw_correlation": 0.6240135477842824,
+    "within_firm_correlation": 0.5011048083513705,
+    "outcome_max_diff": 0.0,
+    "financial_controls_max_diff": 0.0,
+    "test_switchers": 454,
+    "new_switchers": 462
+  },
+  "trucost_v2": {
+    "common_complete_cases": 5130,
+    "S1_changed": 665,
+    "zero_to_one": 317,
+    "one_to_zero": 348,
+    "firms_affected": 488,
+    "test_positive_rate": 0.7828460038986355,
+    "new_positive_rate": 0.776803118908382,
+    "raw_correlation": 0.6226238167079904,
+    "within_firm_correlation": 0.5097066102571015,
+    "outcome_max_diff": 0.0,
+    "financial_controls_max_diff": 0.0,
+    "test_switchers": 454,
+    "new_switchers": 449
+  }
+}

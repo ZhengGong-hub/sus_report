@@ -1,0 +1,66 @@
+{
+  "retained_percentages": [
+    100,
+    95,
+    90,
+    85,
+    80,
+    75,
+    70,
+    60,
+    50,
+    25,
+    10,
+    5
+  ],
+  "minimum_years": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "start_years": [
+    2013,
+    2014,
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+  ],
+  "end_year": 2025,
+  "planned_combinations_per_run": 1092,
+  "estimated_combinations_per_run": 228,
+  "minimum_firms": 500,
+  "peak_logcap_thresholds": {
+    "100": 18.9692,
+    "95": 20.793675,
+    "90": 21.20115,
+    "85": 21.5385,
+    "80": 21.8862,
+    "75": 22.111625,
+    "70": 22.316950000000002,
+    "60": 22.6392,
+    "50": 22.9535,
+    "25": 24.121475,
+    "10": 25.2526,
+    "5": 25.927325000000003
+  },
+  "history_definition": "Distinct usable company-years within each start-year-restricted common sample; not necessarily consecutive. Singleton groups removed before applying 500-firm gate.",
+  "size_definition": "Fixed percentile thresholds among original 1186 firms using maximum observed factor 38 through 2025; retrospective, not a USD cutoff. Same saved observed values as previous grid.",
+  "specification": "Same joint Tier-1 dummy lag-1 log-intensity specification, run-specific original RHS, company/year FE, firm-clustered CRV1, unchanged full-common-sample winsorization cutoffs. Starting year means outcome year; previous-year report may precede cutoff.",
+  "winsor_bounds": [
+    -2.9374633654300153,
+    8.241632209461372
+  ],
+  "multiple_testing": "Holm across all estimated expanded-grid specifications separately for each run; exploratory, not confirmatory."
+}

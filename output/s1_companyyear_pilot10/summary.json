@@ -1,0 +1,13 @@
+{
+  "cases": 10,
+  "reviewed_candidate_chunks": 20,
+  "total_eligible_chunks": 100,
+  "new_v1_better_supported": 4,
+  "old_run_better_supported": 1,
+  "inconclusive": 5,
+  "new_v1_corrections_of_old_false_negative": 3,
+  "new_v1_rejection_of_old_unsupported_positive": 1,
+  "new_v1_missed_positive": 1,
+  "paid_api_calls": 0,
+  "regressions_rerun": false
+}

@@ -1,0 +1,302 @@
+{
+  "name": "source_aligned_flags",
+  "strict": true,
+  "schema": {
+    "type": "object",
+    "properties": {
+      "tier1": {
+        "type": "object",
+        "properties": {
+          "S1": {
+            "type": "boolean"
+          },
+          "S2": {
+            "type": "boolean"
+          },
+          "S3U": {
+            "type": "boolean"
+          },
+          "S3D": {
+            "type": "boolean"
+          },
+          "CDR": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "S1",
+          "S2",
+          "S3U",
+          "S3D",
+          "CDR"
+        ],
+        "additionalProperties": false
+      },
+      "tier2": {
+        "type": "object",
+        "properties": {
+          "direct_energy_efficiency": {
+            "type": "boolean"
+          },
+          "fuel_switching": {
+            "type": "boolean"
+          },
+          "onsite_renewables_direct": {
+            "type": "boolean"
+          },
+          "fgas_substitution": {
+            "type": "boolean"
+          },
+          "methane_fugitive": {
+            "type": "boolean"
+          },
+          "process_emissions": {
+            "type": "boolean"
+          },
+          "electrification": {
+            "type": "boolean"
+          },
+          "other_direct_action": {
+            "type": "boolean"
+          },
+          "ppa": {
+            "type": "boolean"
+          },
+          "rec_goo": {
+            "type": "boolean"
+          },
+          "renewable_electricity_general": {
+            "type": "boolean"
+          },
+          "low_carbon_heat": {
+            "type": "boolean"
+          },
+          "purchased_energy_efficiency": {
+            "type": "boolean"
+          },
+          "onsite_renewables_purchased": {
+            "type": "boolean"
+          },
+          "other_purchased_energy_action": {
+            "type": "boolean"
+          },
+          "c1_supplier_engagement": {
+            "type": "boolean"
+          },
+          "c1_material_substitution": {
+            "type": "boolean"
+          },
+          "c2_capital_goods": {
+            "type": "boolean"
+          },
+          "c3_fuel_energy": {
+            "type": "boolean"
+          },
+          "c4_upstream_transport": {
+            "type": "boolean"
+          },
+          "c5_waste_ops": {
+            "type": "boolean"
+          },
+          "c6_business_travel": {
+            "type": "boolean"
+          },
+          "c7_commuting": {
+            "type": "boolean"
+          },
+          "c8_upstream_leased": {
+            "type": "boolean"
+          },
+          "packaging": {
+            "type": "boolean"
+          },
+          "other_upstream_action": {
+            "type": "boolean"
+          },
+          "c9_downstream_transport": {
+            "type": "boolean"
+          },
+          "c10_processing": {
+            "type": "boolean"
+          },
+          "c11_use_phase": {
+            "type": "boolean"
+          },
+          "c12_eol": {
+            "type": "boolean"
+          },
+          "c13_downstream_leased": {
+            "type": "boolean"
+          },
+          "c14_franchises": {
+            "type": "boolean"
+          },
+          "c15_investments": {
+            "type": "boolean"
+          },
+          "other_downstream_action": {
+            "type": "boolean"
+          },
+          "nbs": {
+            "type": "boolean"
+          },
+          "tech_cdr": {
+            "type": "boolean"
+          },
+          "voluntary_offsets": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "direct_energy_efficiency",
+          "fuel_switching",
+          "onsite_renewables_direct",
+          "fgas_substitution",
+          "methane_fugitive",
+          "process_emissions",
+          "electrification",
+          "other_direct_action",
+          "ppa",
+          "rec_goo",
+          "renewable_electricity_general",
+          "low_carbon_heat",
+          "purchased_energy_efficiency",
+          "onsite_renewables_purchased",
+          "other_purchased_energy_action",
+          "c1_supplier_engagement",
+          "c1_material_substitution",
+          "c2_capital_goods",
+          "c3_fuel_energy",
+          "c4_upstream_transport",
+          "c5_waste_ops",
+          "c6_business_travel",
+          "c7_commuting",
+          "c8_upstream_leased",
+          "packaging",
+          "other_upstream_action",
+          "c9_downstream_transport",
+          "c10_processing",
+          "c11_use_phase",
+          "c12_eol",
+          "c13_downstream_leased",
+          "c14_franchises",
+          "c15_investments",
+          "other_downstream_action",
+          "nbs",
+          "tech_cdr",
+          "voluntary_offsets"
+        ],
+        "additionalProperties": false
+      },
+      "assessments": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "measure": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "enum": [
+                "direct_energy_efficiency",
+                "fuel_switching",
+                "onsite_renewables_direct",
+                "fgas_substitution",
+                "methane_fugitive",
+                "process_emissions",
+                "electrification",
+                "other_direct_action",
+                "ppa",
+                "rec_goo",
+                "renewable_electricity_general",
+                "low_carbon_heat",
+                "purchased_energy_efficiency",
+                "onsite_renewables_purchased",
+                "other_purchased_energy_action",
+                "c1_supplier_engagement",
+                "c1_material_substitution",
+                "c2_capital_goods",
+                "c3_fuel_energy",
+                "c4_upstream_transport",
+                "c5_waste_ops",
+                "c6_business_travel",
+                "c7_commuting",
+                "c8_upstream_leased",
+                "packaging",
+                "other_upstream_action",
+                "c9_downstream_transport",
+                "c10_processing",
+                "c11_use_phase",
+                "c12_eol",
+                "c13_downstream_leased",
+                "c14_franchises",
+                "c15_investments",
+                "other_downstream_action",
+                "nbs",
+                "tech_cdr",
+                "voluntary_offsets",
+                null
+              ]
+            },
+            "decision": {
+              "type": "string",
+              "enum": [
+                "qualifies",
+                "planned",
+                "uncertain",
+                "excluded"
+              ]
+            },
+            "timing": {
+              "type": "string",
+              "enum": [
+                "new",
+                "ongoing",
+                "historical",
+                "unclear",
+                "not_applicable"
+              ]
+            },
+            "quotes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "issue": {
+              "type": "string",
+              "enum": [
+                "none",
+                "source",
+                "boundary",
+                "implementation",
+                "timing",
+                "no_concrete_action",
+                "multiple"
+              ]
+            },
+            "reason": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "measure",
+            "decision",
+            "timing",
+            "quotes",
+            "issue",
+            "reason"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "tier1",
+      "tier2",
+      "assessments"
+    ],
+    "additionalProperties": false
+  }
+}

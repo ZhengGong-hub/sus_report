@@ -3,6 +3,11 @@
 # All parameters are explicit: the code has no hidden defaults, a missing key fails loudly.
 # File locations are derived from run_name: everything lives in batch_folder/<run_name>/.
 
+extraction:
+  definition: legacy
+  postprocessor: legacy
+
+
 run_name: test_trucost
 
 # ── Shared data locations — files passed between stages ───────────────────────
@@ -218,7 +223,7 @@ regression:
     # duplicates of lag 0, not new information. k=3 is the first fully disjoint past window
     # (corr 0.336, which is just genuine firm persistence) and is the one that cleanly rules
     # out this year's emissions driving this year's report. Hence [0, 3], not [0, 1, 2].
-    lags: [0, 1]
+    lags: [1]
     # Each entry is one fixed-effect set, estimated as its own regression. [] means no fixed
     # effects at all — pooled OLS with an intercept, where coefficients compare ACROSS firms and
     # so absorb everything about firm identity (sector, size, geography) that the company FE
@@ -244,6 +249,27 @@ regression:
     # flag coefficient upward. The controls are lagged with the flags, not with y.
     # Also available: log_revenue (firm size), n_years, n_filings, filed_this_year.
     controls: [log_n_chunks]
+    # Financial controls are anchored to outcome year, NOT shifted by report lag.
+    # year is Trucost fiscalyear; year 2017 uses a cutoff of 2015-12-31.
+    factor_controls:
+      source_csv: data/input/all_control_factors.csv
+      lookup_csv: data/input/control_factor_lookup.csv
+      cutoff: two_years_prior_calendar_year_end
+      tolerance_days: 90
+      preferred_iid: "01"
+      duplicate_fallback: first_source_row
+      names:
+        - Debt to Assets Ratio
+        - Cash to Total Assets
+        - Log TTM Sales
+        - Capital Expenditure to Total Assets
+        - Research & Development Intensity
+        - EBIT Margin
+        - Tobin's Q Ratio
+        - Log of Total Last Quarter Assets
+        - EBIT to Assets v2
+        - Log Market Cap
+        - 12M - 1M Price Momentum
     min_switchers: 30                    # drop a flag identified off fewer firms than this
     # Firm-clustered CRV1 standard errors allow errors to correlate across years within a firm.
     # Applies to both transformations and both pooled and separate models.

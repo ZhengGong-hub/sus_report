@@ -58,6 +58,11 @@ class TrucostPanelTest(unittest.TestCase):
             self.assertEqual(rows.loc[("a", 2020), flag], 1)
             self.assertEqual(rows.loc[("a", 2020), f"{FLAG_COLS[1]}_any"], 0)
             self.assertEqual(rows.loc[("a", 2020), f"{FLAG_COLS[0]}_share"], 0.5)
+            self.assertEqual(rows.loc[("a", 2020), f"{FLAG_COLS[0]}_share_total_chunk"], 0.5)
+            self.assertEqual(rows.loc[("a", 2020), f"{FLAG_COLS[0]}_share_filtered_chunk"], 1.)
+            self.assertEqual(rows.loc[("a", 2020), f"{FLAG_COLS[1]}_share_filtered_chunk"], 0.)
+            self.assertTrue(pd.isna(rows.loc[("a", 2019), f"{FLAG_COLS[0]}_share_total_chunk"]))
+            self.assertTrue(pd.isna(rows.loc[("a", 2019), f"{FLAG_COLS[0]}_share_filtered_chunk"]))
             self.assertTrue(pd.isna(rows.loc[("a", 2023), flag]))
             if window == 3:
                 self.assertEqual(rows.loc[("a", 2022), flag], 1)
@@ -107,6 +112,22 @@ class TrucostPanelTest(unittest.TestCase):
         self.assertEqual(row.n_unmatched_filings, 1)
         self.assertTrue(row.anchor_matched)
         self.assertTrue(row.report_measures_eligible)
+
+    def test_explicit_shares_independent_of_legacy_denominator(self):
+        total_alias = self.build()
+        self.builder.share_denominator = "keyword_chunks"
+        filtered_alias = self.build()
+        for flag in FLAG_COLS:
+            for suffix in ["_share_total_chunk", "_share_filtered_chunk"]:
+                pd.testing.assert_series_equal(total_alias[flag+suffix], filtered_alias[flag+suffix])
+            pd.testing.assert_series_equal(filtered_alias[flag+"_share"],
+                                            filtered_alias[flag+"_share_filtered_chunk"], check_names=False)
+
+    def test_shares_pool_counts_not_report_percentages(self):
+        self.filings.loc[1, ["companyid", "year", "n_chunks_total"]] = ["a", 2020, 8]
+        row = self.build().query("companyid == 'a' and year == 2020 and window == 1").iloc[0]
+        self.assertAlmostEqual(row[FLAG_COLS[0]+"_share_total_chunk"], 2/10)
+        self.assertAlmostEqual(row[FLAG_COLS[0]+"_share_filtered_chunk"], 2/2)
 
 
 if __name__ == "__main__":

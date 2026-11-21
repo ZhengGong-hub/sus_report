@@ -1,0 +1,195 @@
+{
+  "name": "carbon_extraction",
+  "schema": {
+    "type": "object",
+    "properties": {
+      "tier1": {
+        "type": "object",
+        "properties": {
+          "S1": {
+            "type": "boolean"
+          },
+          "S2": {
+            "type": "boolean"
+          },
+          "S3U": {
+            "type": "boolean"
+          },
+          "S3D": {
+            "type": "boolean"
+          },
+          "CDR": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "S1",
+          "S2",
+          "S3U",
+          "S3D",
+          "CDR"
+        ],
+        "additionalProperties": false
+      },
+      "tier2": {
+        "type": "object",
+        "properties": {
+          "energy_efficiency": {
+            "type": "boolean"
+          },
+          "fuel_switching": {
+            "type": "boolean"
+          },
+          "onsite_renewables": {
+            "type": "boolean"
+          },
+          "fgas_substitution": {
+            "type": "boolean"
+          },
+          "methane_fugitive": {
+            "type": "boolean"
+          },
+          "process_emissions": {
+            "type": "boolean"
+          },
+          "ppa": {
+            "type": "boolean"
+          },
+          "rec_goo": {
+            "type": "boolean"
+          },
+          "renewable_electricity_general": {
+            "type": "boolean"
+          },
+          "low_carbon_heat": {
+            "type": "boolean"
+          },
+          "c1_supplier_engagement": {
+            "type": "boolean"
+          },
+          "c1_material_substitution": {
+            "type": "boolean"
+          },
+          "c2_capital_goods": {
+            "type": "boolean"
+          },
+          "c3_fuel_energy": {
+            "type": "boolean"
+          },
+          "c4_upstream_transport": {
+            "type": "boolean"
+          },
+          "c5_waste_ops": {
+            "type": "boolean"
+          },
+          "c6_business_travel": {
+            "type": "boolean"
+          },
+          "c7_commuting": {
+            "type": "boolean"
+          },
+          "c8_upstream_leased": {
+            "type": "boolean"
+          },
+          "packaging": {
+            "type": "boolean"
+          },
+          "c9_downstream_transport": {
+            "type": "boolean"
+          },
+          "c10_processing": {
+            "type": "boolean"
+          },
+          "c11_use_phase": {
+            "type": "boolean"
+          },
+          "c12_eol": {
+            "type": "boolean"
+          },
+          "c13_downstream_leased": {
+            "type": "boolean"
+          },
+          "c14_franchises": {
+            "type": "boolean"
+          },
+          "c15_investments": {
+            "type": "boolean"
+          },
+          "nbs": {
+            "type": "boolean"
+          },
+          "tech_cdr": {
+            "type": "boolean"
+          },
+          "voluntary_offsets": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "energy_efficiency",
+          "fuel_switching",
+          "onsite_renewables",
+          "fgas_substitution",
+          "methane_fugitive",
+          "process_emissions",
+          "ppa",
+          "rec_goo",
+          "renewable_electricity_general",
+          "low_carbon_heat",
+          "c1_supplier_engagement",
+          "c1_material_substitution",
+          "c2_capital_goods",
+          "c3_fuel_energy",
+          "c4_upstream_transport",
+          "c5_waste_ops",
+          "c6_business_travel",
+          "c7_commuting",
+          "c8_upstream_leased",
+          "packaging",
+          "c9_downstream_transport",
+          "c10_processing",
+          "c11_use_phase",
+          "c12_eol",
+          "c13_downstream_leased",
+          "c14_franchises",
+          "c15_investments",
+          "nbs",
+          "tech_cdr",
+          "voluntary_offsets"
+        ],
+        "additionalProperties": false
+      },
+      "governance": {
+        "type": "object",
+        "properties": {
+          "sbti": {
+            "type": "boolean"
+          },
+          "internal_carbon_price": {
+            "type": "boolean"
+          },
+          "exec_comp_linked": {
+            "type": "boolean"
+          },
+          "third_party_assurance": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "sbti",
+          "internal_carbon_price",
+          "exec_comp_linked",
+          "third_party_assurance"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "required": [
+      "tier1",
+      "tier2",
+      "governance"
+    ],
+    "additionalProperties": false
+  },
+  "strict": true
+}

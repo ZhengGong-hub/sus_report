@@ -8,8 +8,9 @@ import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 import numpy as np
 import pandas as pd
+from carbontax.regression.action_measures import ACTION_MEASURES, canonical_term
 
-GROUP_KEYS = ["regressors", "y", "transform", "window", "lag", "regression_mode"]
+GROUP_KEYS = ["regressors", "y", "transform", "window", "lag", "regression_mode", "action_measure"]
 FE_NAMES = {"none": "No fixed effects", "companyid+year": "Company + year FE",
             "sector+year": "Sector + year FE", "sector_year": "Sector × year FE",
             "companyid+sector_year": "Company + sector × year FE"}
@@ -18,6 +19,7 @@ MARKERS = ["o", "s", "D", "^", "v", "P"]
 
 
 def term_label(term):
+    term = canonical_term(term)
     if term.startswith("tier1_"):
         return term.removeprefix("tier1_").removesuffix("_any")
     for prefix in ("tier2_", "governance_"):
@@ -29,15 +31,17 @@ def term_label(term):
     return label
 
 
-def write_coefficient_plots(table, directory, *, controls, fe_order, min_switchers):
+def write_coefficient_plots(table, directory, *, controls, fe_order, min_switchers, control_labels=None):
     """Overlay estimator-provided 90% and 95% pointwise confidence intervals."""
     directory = Path(directory)
+    if "action_measure" not in table:
+        table = table.assign(action_measure="dummy")
     directory.mkdir(parents=True, exist_ok=True)
     required = {"ci_low", "ci_high", "ci90_low", "ci90_high", *GROUP_KEYS, "fe", "term", "coef"}
     if required - set(table):
         raise ValueError("Plotting requires fresh regression results with confidence intervals")
     paths = []
-    for (family, outcome, transform, window, lag, mode), block in table.groupby(GROUP_KEYS, sort=False):
+    for (family, outcome, transform, window, lag, mode, action_measure), block in table.groupby(GROUP_KEYS, sort=False):
         # Measures are the focus; controls are named in the caption and remain in the model.
         measures = block[~block.term.isin(list(controls) + ["Intercept"])].copy()
         if measures.empty:
@@ -46,10 +50,15 @@ def write_coefficient_plots(table, directory, *, controls, fe_order, min_switche
         effects += [e for e in block.fe.unique() if e not in effects]
         # One shared ordering for all models, analogous to the reference's sorted rows.
         terms = measures.groupby("term", sort=False).coef.mean().sort_values().index.tolist()
-        height = max(6.8, 3.8 + .36 * len(terms) + .22 * len(effects))
+        control_labels = control_labels or {}
+        control_text = textwrap.fill("Controls (included, not plotted): " +
+                                     (", ".join(control_labels.get(c, c) for c in controls) or "none"),
+                                     width=135)
+        extra_header = .24 * control_text.count("\n")
+        height = max(6.8, 3.8 + .36 * len(terms) + .22 * len(effects)) + extra_header
         fig, ax = plt.subplots(figsize=(12.5, height))
-        fig.subplots_adjust(left=.36, right=.97, top=1-2.25/height, bottom=1.45/height)
-        fig.suptitle(f"Reported carbon measures and emissions — {mode}", x=.03, ha="left", y=1-.18/height,
+        fig.subplots_adjust(left=.36, right=.97, top=1-(2.25+extra_header)/height, bottom=1.45/height)
+        fig.suptitle(f"Reported carbon measures — {mode} — {ACTION_MEASURES[action_measure]}", x=.03, ha="left", y=1-.18/height,
                      fontsize=16, fontweight="bold")
         lhs = {"log": "ln(Y)", "delta_log": "ln(Y[t]) − ln(Y[t−1])", "level": "Y"}[transform]
         if "winsorization_tail" in block:
@@ -58,7 +67,7 @@ def write_coefficient_plots(table, directory, *, controls, fe_order, min_switche
                     f" ({setting.winsorization_scope})")
         caption = (f"Outcome: {outcome}\n"
                    f"Y transform: {lhs}  |  Regressors: {family}  |  Window: {window} year(s)  |  Lag: {lag} year(s)\n"
-                   f"Controls (included, not plotted): {', '.join(controls) or 'none'}\n"
+                   f"{control_text}\n"
                    f"Standard errors: {', '.join('HC1 (heteroskedasticity-robust)' if v == 'HC1' else v.replace('CRV1:', 'Clustered by ') for v in block.vcov.unique())}  |  Intervals: 90% and 95% (pointwise)")
         fig.text(.03, 1-.55/height, caption, ha="left", va="top", fontsize=10, linespacing=1.6)
         fig.legend(handles=[
@@ -66,7 +75,7 @@ def write_coefficient_plots(table, directory, *, controls, fe_order, min_switche
             Line2D([0], [0], color="#555555", lw=3.5, label="90% CI — thick inner line"),
             Line2D([0], [0], color="#555555", marker="o", linestyle="None", markersize=5,
                    label="Coefficient estimate")],
-            loc="upper left", bbox_to_anchor=(.03, 1-1.65/height), ncol=3,
+            loc="upper left", bbox_to_anchor=(.03, 1-(1.65+extra_header)/height), ncol=3,
             frameon=False, fontsize=9, borderaxespad=0)
         offsets = np.linspace(-.27, .27, len(effects)) if len(effects)>1 else [0]
         for i, (fe, offset) in enumerate(zip(effects, offsets)):
@@ -98,7 +107,9 @@ def write_coefficient_plots(table, directory, *, controls, fe_order, min_switche
         ax.grid(axis="y", color="#e4edf1", linewidth=.9)
         ax.spines[["top", "right"]].set_visible(False)
         ax.spines[["left", "bottom"]].set_color("#888888")
-        ax.set_xlabel("Estimated coefficient (log points)" if transform != "level" else "Estimated coefficient (outcome units)", fontsize=10)
+        units = "log points" if transform != "level" else "outcome units"
+        change = "0 to 1" if action_measure == "dummy" else "10-percentage-point share increase"
+        ax.set_xlabel(f"Estimated coefficient ({units}; {change})", fontsize=10)
         ax.legend(loc="lower left", bbox_to_anchor=(0, 1.02), fontsize=9, frameon=False, borderaxespad=0)
         fig.text(.03, .16/height,
                  ("All measure coefficients are estimated jointly within each model. " if mode == "pooled" else
@@ -108,6 +119,8 @@ def write_coefficient_plots(table, directory, *, controls, fe_order, min_switche
                  "other FE uses a variance check.\nSamples can differ across FE models. Rows ordered by mean coefficient across the models shown.",
                  fontsize=9, color="#555555", va="bottom", linespacing=1.5)
         folder = directory / outcome / transform / family
+        if action_measure != "dummy":
+            folder = folder / action_measure
         folder.mkdir(parents=True, exist_ok=True)
         path = folder / f"w{window}__lag{lag}_{mode}.png"
         fig.savefig(path, dpi=180, facecolor="white")

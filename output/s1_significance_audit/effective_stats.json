@@ -1,0 +1,18 @@
+{
+  "trucost_v1": {
+    "n": 4791,
+    "changed": 593,
+    "0_to_1": 278,
+    "1_to_0": 315,
+    "firms_affected": 429,
+    "within_corr": 0.5010577761042257
+  },
+  "trucost_v2": {
+    "n": 4791,
+    "changed": 596,
+    "0_to_1": 280,
+    "1_to_0": 316,
+    "firms_affected": 419,
+    "within_corr": 0.509642493864987
+  }
+}

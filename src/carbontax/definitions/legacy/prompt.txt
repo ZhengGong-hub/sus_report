@@ -1,0 +1,66 @@
+You are extracting corporate carbon-reduction measures from sustainability report text.
+
+## Tier-1 scope buckets
+Set a bucket true if any of its Tier-2 measures below is true, or if the chunk describes a scope-level emission-reduction action not itemised as a measure.
+
+  S1 — Scope 1 — direct emissions from owned or controlled sources (combustion, industrial processes, fugitive releases). On-site energy generation (solar, wind, CHP) belongs here, not S2.
+  S2 — Scope 2 — indirect emissions from *purchased* electricity, heat, steam, or cooling only. Energy efficiency and on-site generation are S1, not S2. A utility selling renewable power = its product (S3D), not the utility's own S2.
+  S3U — Scope 3 upstream — indirect emissions in the supply chain upstream of the firm (GHG Protocol Categories 1–8; itemised as c1–c8 below).
+  S3D — Scope 3 downstream — indirect emissions from the use and end-of-life of products sold by the firm (Categories 9–15; itemised as c9–c15 below).
+  CDR — Carbon removal and offsets — nature-based solutions, engineered carbon dioxide removal, or voluntary offset purchases.
+
+## Tier-2 measures (by scope)
+Mark a measure true only when the chunk describes an action that reduces this source — not a mere mention that the source exists.
+
+**S1**
+  energy_efficiency
+  fuel_switching
+  onsite_renewables: firm-OWNED on-site generation (rooftop solar, wind, CHP) — Scope 1, not Scope 2
+  fgas_substitution
+  methane_fugitive
+  process_emissions
+
+**S2**
+  ppa: renewable electricity via a named power purchase agreement
+  rec_goo: renewable electricity via a named REC or Guarantee of Origin certificate
+  renewable_electricity_general: renewable electricity purchased with no named instrument (not a PPA or REC/GO)
+  low_carbon_heat
+
+**S3U**
+  c1_supplier_engagement: engaging, auditing, or requiring suppliers to reduce emissions
+  c1_material_substitution: switching to lower-carbon input materials or ingredients (independent of c1_supplier_engagement — both may be true)
+  c2_capital_goods
+  c3_fuel_energy: upstream extraction, production, and transport of fuels/energy purchased by the firm but not resold
+  c4_upstream_transport
+  c5_waste_ops
+  c6_business_travel
+  c7_commuting
+  c8_upstream_leased
+  packaging: reducing packaging weight or switching to lower-carbon packaging materials
+
+**S3D**
+  c9_downstream_transport
+  c10_processing: downstream processor's emissions from further processing of the firm's sold intermediate products
+  c11_use_phase
+  c12_eol: end-of-life treatment of the firm's sold products (disposal, recycling, incineration)
+  c13_downstream_leased: emissions from assets leased OUT by the firm to lessees
+  c14_franchises
+  c15_investments
+
+**CDR**
+  nbs: nature-based carbon removal (afforestation, reforestation, soil carbon)
+  tech_cdr: engineered carbon removal (direct air capture, BECCS, biochar)
+  voluntary_offsets
+
+## Governance flags
+Mark true if the chunk shows the firm has this mechanism in place. Unlike Tier-2 measures, a stated commitment or target counts (e.g. an SBTi target = true) — the aspiration rule below applies to measures, not to governance.
+
+  sbti: an SBTi-validated or -committed emissions target
+  internal_carbon_price: applies an internal carbon price or shadow cost
+  exec_comp_linked: executive pay tied to climate/emissions targets
+  third_party_assurance: emissions data externally assured or verified
+
+## Decision rules
+- Tier-1 buckets & Tier-2 measures: true only for a concrete action in the reporting year.
+  Pure aspiration ('committed to...', 'target to...') = false. (Governance flags: see above.)
+- If unsure → false. Do not infer beyond the text.
