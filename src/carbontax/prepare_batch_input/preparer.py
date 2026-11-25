@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 import logging
 import os
-import shutil
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from datetime import datetime, timezone
 
@@ -228,9 +227,7 @@ class BatchInputPreparer:
         max_tokens = self.section["max_tokens_per_shard"]
 
         shards_dir = batch_files_dir(self.run_name)
-        # start clean so a re-run never leaves stale shards alongside the new ones
-        if os.path.isdir(shards_dir):
-            shutil.rmtree(shards_dir)
+        # The guard rejects historical shards; never delete a run directory.
         os.makedirs(shards_dir, exist_ok=True)
 
         shard_stats: list[dict] = []  # rows + bytes + tokens per shard, for the summary report

@@ -57,10 +57,10 @@ class Definition:
             raise ValueError('Run definition/postprocessor changed; use a new definition and run ID.')
 
     def freeze_run(self, run_name: str, settings: dict) -> None:
-        self.verify_run(run_name)
         run = Path('batch_folder') / run_name
         path = run / 'definition_manifest.json'
         if path.exists():
+            self.verify_run(run_name)
             if json.loads(path.read_text())['settings'] != settings:
                 raise ValueError('Run settings changed; use a new run ID.')
             return
@@ -91,7 +91,10 @@ class Definition:
 
 
 def load_definition(selection: dict | None = None) -> Definition:
-    selection = selection or {'definition':'legacy', 'postprocessor':'legacy'}
+    if selection is None:
+        selection = {'definition': 'legacy', 'postprocessor': 'legacy'}
+    if not isinstance(selection, dict) or set(selection) != {'definition', 'postprocessor'}:
+        raise ValueError('Extraction selection requires definition and postprocessor keys')
     name = selection['definition']
     if name not in ('legacy','source_aligned'):
         raise ValueError(f'Unknown extraction definition: {name}')
@@ -99,11 +102,11 @@ def load_definition(selection: dict | None = None) -> Definition:
     metadata = json.loads((directory/'definition.json').read_text())
     if selection.get('postprocessor') != metadata['postprocessor']:
         raise ValueError('Extraction definition and postprocessor must match')
-    if metadata['status'] != 'ready':
-        raise ValueError(f'{name} is a draft: prompt, schema and postprocessing are not ready.')
     for filename, expected in metadata['sha256'].items():
         if digest(directory/filename) != expected:
             raise ValueError(f'Frozen definition modified: {name}/{filename}')
+    if metadata['status'] != 'ready':
+        raise ValueError(f'{name} is a draft: production postprocessing/integration is not ready.')
     result = Definition(name, directory, metadata)
     if digest(result.processor_path) != metadata['postprocessor_sha256']:
         raise ValueError(f'Frozen postprocessor modified: {name}')

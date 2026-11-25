@@ -1,13 +1,15 @@
-# Source-aligned compact flags
+# Source-aligned category assignments
 
-Review draft, 17 November 2026. Intended first run: `trucost_v3`.
+Review draft, 25 November 2026. Intended first run: `trucost_v3`.
 
-- [prompt.txt](prompt.txt): revised instructions with clearer source, ownership, implementation and timing rules.
-- [schema.json](schema.json): Tier-1/Tier-2 boolean flags plus sparse category assessments (decision, quote, short reason); no governance or action records.
-- [taxonomy.json](taxonomy.json): category-to-scope mapping and descriptions.
-- [coding_guide.md](coding_guide.md): inclusion, consistency and aggregation rules with examples.
-- [sources.md](sources.md): citable standards and research adaptations.
+- [prompt.txt](prompt.txt): one entry per supported category assignment.
+- [schema.json](schema.json): actions array; each entry has scalar tier1, tier2, actor, implementation and source_type.
+- [taxonomy.json](taxonomy.json): 37 detailed categories mapped to five scopes, for consistency checks.
+- [coding_guide.md](coding_guide.md): definitions, examples, validation and regression aggregation.
+- [sources.md](sources.md): methodological references and research adaptations.
 
-The earlier detailed action-record proposal is retained in `alternatives/action_records/` for reference only. It is not selected by a run.
+Implementation distinguishes newly_operational, ongoing_operational, operational_timing_unclear, planned_underway and unclear within the implementation field. The first three form any_operational in the planned regression export.
 
-The report-context wrapper, production validator/parser and downstream panel/regression/report integration remain outstanding. The definition stays draft and cannot be submitted through the configured pipeline. No paid run has been launched. Legacy definitions are unchanged.
+Both tiers are output for internal-consistency checks. One intervention spanning categories produces separate entries. List length is not a count of distinct projects. No explanations, evidence arrays, extra timing fields or governance.
+
+The old detailed proposal under alternatives/action_records/ is reference-only and is not this compact five-field schema. Production parsing and downstream panel/regression/report integration remain outstanding. Status stays draft; no paid run has been submitted. Legacy is unchanged.

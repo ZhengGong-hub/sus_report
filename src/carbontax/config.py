@@ -1,4 +1,4 @@
-"""Per-run YAML config. No CLI arguments anywhere: edit config/run.yaml, then run the stage."""
+"""Per-run YAML config; each stage selects its configuration through CONFIG_PATH."""
 
 from __future__ import annotations
 

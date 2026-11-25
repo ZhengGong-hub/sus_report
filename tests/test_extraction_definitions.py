@@ -3,7 +3,7 @@ import os
 from pathlib import Path
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import PropertyMock, patch
 
 import pandas as pd
 
@@ -55,6 +55,29 @@ class DefinitionsTest(unittest.TestCase):
                 with patch.object(d,'fingerprints',return_value={}):
                     with self.assertRaisesRegex(ValueError, 'changed'):
                         d.verify_run('test')
+            finally:
+                os.chdir(previous)
+
+    def test_empty_selection_does_not_silently_fall_back_to_legacy(self):
+        with self.assertRaisesRegex(ValueError, 'requires definition'):
+            load_definition({})
+
+    def test_new_nonlegacy_definition_can_create_first_manifest(self):
+        # A future ready definition needs to create its manifest before verifying it.
+        definition = load_definition()
+        legacy_processor = definition.processor_path
+        definition.name = 'future_ready'
+        with tempfile.TemporaryDirectory() as td:
+            previous = os.getcwd()
+            try:
+                os.chdir(td)
+                with patch.object(type(definition), 'processor_path',
+                                  new_callable=PropertyMock, return_value=legacy_processor):
+                    with self.assertRaisesRegex(ValueError, 'no pinned'):
+                        definition.verify_run('fresh')
+                    definition.freeze_run('fresh', {'model': 'example'})
+                    definition.verify_run('fresh')
+                    definition.freeze_run('fresh', {'model': 'example'})
             finally:
                 os.chdir(previous)
 

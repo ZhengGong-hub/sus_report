@@ -17,7 +17,7 @@ extraction:
   postprocessor: legacy
 ```
 
-The registry checks integrity hashes and refuses mismatched processors or draft definitions. Legacy flat-boolean processing lives in `carbontax/postprocessing/legacy.py`. The source-aligned prompt, schema, cited coding guide and source register are now available for review. Its compact-flag parser and downstream panel/report integration must be implemented before that definition is marked ready. No placeholder silently falls back to legacy processing.
+The registry checks integrity hashes and refuses mismatched processors or draft definitions. Legacy flat-boolean processing lives in `carbontax/postprocessing/legacy.py`. The source-aligned prompt, schema, cited coding guide and source register are now available for review. Its five-field category-assignment parser and downstream panel/report integration must be implemented before that definition is marked ready. No placeholder silently falls back to legacy processing.
 
 For newly prepared runs, `definition_manifest.json` records the definition and postprocessor hashes, complete run configuration (when using the stage entry point), Git revision, and hashes of a copied source/dependency snapshot. `definition_snapshot/` preserves the exact prompt, schema, taxonomy, processing code and shared pipeline source. Preparation refuses to overwrite existing request shards. Download/parse and submit entry points check the selected definition against the manifest when present. Historical runs predate manifests and are supported through legacy selection; their original requests and responses remain untouched.
 

@@ -1,1 +1,1 @@
-"""Source-aligned action extraction; design pending implementation."""
+"""Draft five-field extraction definition; production integration pending."""

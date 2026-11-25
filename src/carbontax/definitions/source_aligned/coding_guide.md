@@ -1,71 +1,133 @@
-# Source-aligned compact flags: coding guide
+# Source-aligned category assignments
 
-Review draft, 17 November 2026. Definition: `source_aligned`; first intended run: `trucost_v3`. This revision replaces the action-record proposal with Tier-1/Tier-2 booleans and compact category assessments. Governance is removed. The former proposal is retained only under `alternatives/action_records/`.
+Review draft, 25 November 2026. Definition ID `source_aligned`; intended first run `trucost_v3`. Supersedes the chunk-level boolean proposal. Legacy remains unchanged.
 
-## Output and methodological basis
+## Exact output contract
 
-The response contains `tier1`, `tier2`, and `assessments`. There are five scope flags and 37 detailed flags. Assessments are sparse category summaries, not action records. They cover positive categories and discussed planned/uncertain/excluded candidates. Each supplies a decision, selected-evidence timing, one or two exact quotations, an issue code and a short evidence-based reason. No arbitrary numeric confidence score, project inventory, governance block or long reasoning narrative is requested.
+The root has one field, `actions`, an array. Each item contains exactly five scalar strings:
 
-GHG Protocol supplies source/boundary distinctions; ESRS E1 supplies examples of mitigation mechanisms; GRI 305-5 informs implemented-action and scope linkage. Our categories, boolean rules and aggregation remain research operationalizations, not a validated scale mandated by those sources. [sources.md](sources.md) records exact editions and references. Source-aligned classifications describe actions intended to address emissions; they do not establish realized or causal reductions.
-
-## Changes from legacy
-
-| Legacy | Source-aligned |
+| Field | Allowed values |
 |---|---|
-| energy_efficiency always S1 | direct_energy_efficiency (S1) versus purchased_energy_efficiency (S2) |
-| onsite_renewables always S1 | onsite_renewables_direct (S1) versus onsite_renewables_purchased (S2), depending on displaced source |
-| Electrification potentially bundled with fuel switching | Explicit electrification (S1), where own combustion is displaced |
-| Broad flags may be independently positive | Tier-1 is the deterministic OR of assigned Tier-2 flags |
-| Unitemised broad scope action | Explicit other_direct_action / other_purchased_energy_action / other_upstream_action / other_downstream_action; same evidence threshold |
-| Governance booleans | Removed from this definition only |
-| No evidence | Sparse category assessment with quotation, decision and short reason |
+| tier1 | S1, S2, S3U, S3D, CDR |
+| tier2 | One of the 37 category IDs in taxonomy.json |
+| actor | own_operations, other_parties, unclear |
+| implementation | newly_operational, ongoing_operational, operational_timing_unclear, planned_underway, unclear |
+| source_type | stationary_combustion, mobile_combustion, process_emissions, fugitive_emissions, purchased_energy, other, unclear |
 
-All other legacy measure IDs remain, but scope/implementation rules are clarified in the prompt. `taxonomy.json` is the authoritative category-to-scope mapping. Retaining an ID does not guarantee measurement equivalence with legacy. CDR retains the combined removal/offset bucket for compatibility; it must not be interpreted as a direct-emissions reduction.
+One entry represents one supported category assignment to an intervention, not necessarily a distinct project. If one intervention supports two categories, output two entries. If two interventions in one category have different implementation/actor/source values, keep both. Collapse identical five-field entries. No arrays inside entries, mixed values, booleans, explanations, quotations, separate timing/activity-type fields or governance.
 
-## Eligibility
+Both Tier-1 and Tier-2 are elicited. Their agreement provides an internal-consistency diagnostic, not proof that the text supports the classification. The original excerpt is retained externally for substantive review.
 
-True requires a concrete implemented/in-use mitigation measure supported for the reporting period. Explicit ongoing practices and new implementations both qualify. Current descriptive language can establish ongoing operation without an exact year. Plans, approvals, installation work without operation, ceased measures, historical installation alone, targets, emissions outcomes alone and unresolved timing do not qualify.
+## Inclusion and dimensions
 
-For own S1/S2, the text must support the relevant source and ownership/control or inventory boundary. Do not infer fuel type from a generic “energy” claim. Do not infer that owned solar reduces S1. Electricity demand added by electrification is not a second positive S2 mitigation flag. Mixed-scope actions may receive multiple flags only with independent evidence for each qualifying mitigation mechanism.
+A category assignment requires a concrete mitigation action, whether operational, planned/underway, or with unclear implementation. A percentage target, emissions outcome or inventory listing alone is not an action. No realized or quantified reduction is required. Unknown source/category assignments are omitted rather than forced into other_*; an empty list means no supported categorizable action was found, not no action in reality.
 
-Audits, certifications and monitoring alone are not physical S1/S2 measures. Actual operational adjustments resulting from them can qualify. Category-specific upstream activities such as implemented supplier engagement may qualify without evidence of supplier emissions reductions. Energy procurement and offsets use actual implementation/purchase rules. A claimed saving is never required for eligibility.
+Implementation has five mutually exclusive values per entry:
 
-Unresolved source/boundary/status/timing means false for the affected category. Relevant uncertain/planned/excluded cases are retained in assessments, including measure=null when the source/category cannot be assigned without guessing. Thus false means absence of qualifying evidence, not demonstrated absence of company action. Malformed/failed model responses remain missing data, never all-false observations.
+- **newly_operational:** explicitly began operation or completed the operational change during the reporting period. First mention is not evidence of new adoption.
+- **ongoing_operational:** explicit current operation carried over from an earlier period. Both prior implementation and continuation must be supported.
+- **operational_timing_unclear:** operation/current implementation is clear, but its start relative to the reporting period is not. Present-tense operation alone belongs here. Do not classify it as ongoing merely because it is operating.
+- **planned_underway:** proposed/approved/scheduled or under construction/installation without evidence of operation.
+- **unclear:** whether the intervention is currently operating/implemented is unknown. This differs from uncertainty only about its start date.
 
-## Assessment and consistency contract for post-processing
+A functioning pilot uses the appropriate operational value. An isolated historical installation date does not establish continued operation. Explicitly ceased/historical-only measures without present relevance are excluded. An operating phase and separately planned expansion receive separate entries. Do not invent a report period from publication date or an isolated date in the excerpt; use operational_timing_unclear when operation is supported but period linkage is not.
 
-- Validate exact schema keys and boolean types. No governance/action-record objects. Each non-null measure occurs at most once; its boolean is true exactly when decision=qualifies. Every true flag needs that assessment. Null measure cannot qualify.
-- For competing evidence within a category: qualifies takes priority, then uncertain, then planned, then excluded. Preserve only a selected supporting example. Consequently these assessments cannot enumerate every plan or rejected case alongside a positive category.
-- Require one or two exact, nonempty quote substrings of the report text for every assessment. Check reason is nonempty; the prompt requests one short factual justification. Quotations and reasons enable review, not automatic proof of semantic correctness.
-- Qualifies requires timing=new/ongoing and issue=none. New needs explicit reporting-period implementation; ongoing accepts explicit present-tense operation without a repeated year. Otherwise retain timing=unclear and decision=uncertain if period linkage matters. Historical-only/ceased evidence is excluded; planned uses timing=not_applicable. A missing calendar year is not itself uncertainty about present operation.
-- The timing refers to one selected example. Do not construct an exhaustive adoption history or mutually exclusive firm-year new/ongoing indicators from it.
-- Recompute Tier-1 OR from taxonomy.json. Preserve/flag returned-Tier-1 disagreement for review; do not treat an inconsistent model response as validated data. other_* requires a specific intervention/source outside named categories, never generic scope language.
-- Flatten flags for regression, and retain assessment decision/issue/reason/quotes separately. At company-year level aggregate confirmed category flags with ANY; retain any uncertain/planned assessment indicators as diagnostics. An uncertainty diagnostic may coexist with a confirmed positive from another chunk. Do not treat repeated category mentions as project counts.
-- Missing/failed responses remain missing. An absent assessment for a false category means no relevant candidate was identified by the extractor, not independently verified absence. The distinction between no mention and uncertainty depends on extraction quality.
+Examples: “commissioned this year” supports newly_operational; “we continue operating the boiler commissioned in a previous reporting period” supports ongoing_operational; “we operate an efficient boiler” supports operational_timing_unclear; “we installed a boiler in 2010” alone does not establish current use and cannot justify ongoing_operational.
 
-### Report context and comparability
 
-The active request builder currently sends chunk text only. Do not pretend additional metadata is available. Explicit current-use language qualifies without extra context. Before full-run preparation, supply a clearly delimited REPORT_CONTEXT containing available verified report-period metadata, with explicit unknown values where unavailable. Derive it from filing metadata; never infer report period from publication date alone. Keep the report excerpt unchanged and separate from metadata. Do not include emissions outcomes, firm-size filters, or regression results.
+Actor identifies whose activity/emissions are affected, not who announces or funds the intervention. Own operations means within the company's own inventory boundary; other_parties covers external suppliers/customers and other value-chain parties. Respect lease/control accounting context. Unclear is allowed only when the category remains supported despite actor ambiguity; if the uncertainty prevents determining the required scope, omit that assignment.
 
-Adding report context changes the request relative to V2 and must be recorded in the run manifest. V2-versus-V3 would then test the combined revised measurement procedure, not just changed category wording. The context wrapper, validator and downstream integration remain outstanding; the definition stays draft. No paid pilot is required.
+Every entry's five fields must describe the same underlying intervention/effect. Split independently supported categories/effects into separate entries rather than mix actors or statuses from unrelated passages. The model receives chunk text as before; no report-context wrapper or external emissions outcomes are assumed.
 
-## Examples (researcher-authored)
+## Source type
 
-| Excerpt | Positive category, assuming the stated company boundary |
-|---|---|
-| “This year we optimized combustion in our natural-gas boiler.” | direct_energy_efficiency; S1 |
-| “We continue to use LEDs supplied by purchased grid electricity.” | purchased_energy_efficiency; S2 |
-| “We installed rooftop solar this year.” | Both false; null-measure uncertain assessment for displaced source |
-| “This year we replaced our diesel generator with solar.” | onsite_renewables_direct; S1 |
-| “Our rooftop solar now replaces purchased grid electricity.” | onsite_renewables_purchased; S2; no inferred market-based emissions amount |
-| “This year we replaced our diesel trucks with electric trucks.” | electrification; S1; not automatically S2 |
-| “The board approved a boiler replacement.” | False plus planned assessment: not yet operational |
-| “We completed an energy audit this year.” | False plus excluded assessment for audit alone |
-| “Our teams repaired methane leaks at our facility this year.” | methane_fugitive; S1 |
-| “We installed the boiler in 2010.” | None without current-period action/operation evidence |
-| “Our new product saves customers fuel.” | c11_use_phase if an implemented offering/current product is supported; not own S1 |
-| “We cut Scope 1 emissions by 20%.” | None: no intervention described |
+`source_type` describes the emissions source addressed by this assignment; `tier2` describes the intervention mechanism. It does not add a new scope. The four physical-source families follow the GHG Protocol source distinctions referenced in sources.md. Adding purchased_energy, other and unclear and applying this cross-classification to actions are our research coding choices.
 
-## Reproducibility
+- stationary_combustion: fuel burned in fixed equipment, e.g. boilers/furnaces.
+- mobile_combustion: fuel burned in vehicles/mobile equipment.
+- process_emissions: non-combustion physical/chemical processes.
+- fugitive_emissions: leaks, venting or releases, e.g. methane/refrigerants.
+- purchased_energy: acquired electricity/heat/steam/cooling is the addressed energy source; do not recode it as the power supplier's combustion.
+- other: a positively identified source/phenomenon outside these types, including atmospheric removal or offset activity. Not a synonym for missing information.
+- unclear: the action/category is supported but source type cannot be established. Preserve the entry; do not infer a subtype from a broad category or company sector.
 
-Legacy files remain immutable. Freeze the compact prompt/schema/taxonomy/processing rules before V3 results. Keep V2 chunks and model settings for the planned comparison. This is a prospective definition for an exploratory follow-up, not retroactive preregistration. No paid pilot is required or has been run. This document makes no promise of a negative coefficient.
+Use the source targeted or displaced, not the replacement technology. Electric replacement of a diesel truck targets mobile_combustion; replacement of a gas boiler targets stationary_combustion. Purchased-electricity efficiency targets purchased_energy. Customer diesel-vehicle efficiency can be S3D with mobile_combustion and other_parties: physical source type does not imply company-own S1. Cross-scope purchased_energy assignments require evidence of whose purchased energy is affected.
+
+One intervention addressing distinct supported source types produces separate entries, even when tier2 is identical. Do not add project counts, deployment extent or an implementation-year field. For unresolved combinations, keep unclear rather than guess. Source type unknown is not evidence of no action.
+
+## Changes addressing legacy issues
+
+- Separate direct-fuel efficiency from purchased-energy efficiency.
+- Classify onsite renewables by displaced energy, not simply ownership/location.
+- Explicitly identify electrification of own combustion sources; do not treat extra purchased-electricity use as a mitigation action.
+- Preserve planned/uncertain implementation instead of silently treating it as absence.
+- Keep reporting-company versus other-party effects linked to each category assignment.
+- Retain both scope/category labels for checking their consistency; broad regression flags are subsequently aggregated from validated entries.
+- Apply explicit inclusion rules for audits, targets and management language without another output dimension.
+
+Scope boundaries and mechanism families are grounded in the fixed sources in [sources.md](sources.md). The five-field structure, exact enums, inclusion rules and aggregation are research operationalizations, not an official validated scale. CDR preserves the combined removal/offset bucket and is not gross S1 reduction.
+
+## Illustrations
+
+A single project may produce two entries only if the excerpt supports both. For example, a described gas-boiler electrification project with separately supported purchased-energy savings can yield:
+
+```json
+{
+  "actions": [
+    {
+      "tier1": "S1",
+      "tier2": "electrification",
+      "actor": "own_operations",
+      "implementation": "operational_timing_unclear",
+      "source_type": "stationary_combustion"
+    },
+    {
+      "tier1": "S2",
+      "tier2": "purchased_energy_efficiency",
+      "actor": "own_operations",
+      "implementation": "operational_timing_unclear",
+      "source_type": "purchased_energy"
+    }
+  ]
+}
+```
+
+Electrification alone does not imply the second entry. Two entries are not two projects.
+
+An operational own boiler upgrade plus a planned customer product change:
+
+```json
+{
+  "actions": [
+    {
+      "tier1": "S1",
+      "tier2": "direct_energy_efficiency",
+      "actor": "own_operations",
+      "implementation": "operational_timing_unclear",
+      "source_type": "stationary_combustion"
+    },
+    {
+      "tier1": "S3D",
+      "tier2": "c11_use_phase",
+      "actor": "other_parties",
+      "implementation": "planned_underway",
+      "source_type": "unclear"
+    }
+  ]
+}
+```
+
+No relevant action: `{"actions": []}`. A concrete own boiler upgrade with unresolved implementation can receive the direct_energy_efficiency category and implementation=unclear. Operating solar without an identifiable displaced source cannot be forced into either solar category.
+
+## Downstream contract (production integration outstanding)
+
+1. Validate exact fields, enum values and types. Missing/failed responses remain missing; never convert them into empty lists.
+2. Check each returned tier1 against taxonomy.json's mapping for its returned tier2. Preserve raw mismatches and report them for review; do not silently overwrite the label and declare the response valid. Resolve mismatches before the main regression export, or mark affected output invalid/missing with coverage reported. Agreement is not a hallucination/accuracy test by itself.
+3. For valid entries, derive category-any and each of the five implementation indicators. Define any_operational as newly_operational OR ongoing_operational OR operational_timing_unclear. Retain the components so uncertainty about onset is not conflated with uncertainty about operation. Actor and source_type conditions apply within the same entry before ANY aggregation to chunks and company-years. Do not form cross-products between distinct entries.
+For example, operational own-S1 combustion evidence requires tier1=S1, actor=own_operations, an operational implementation value and source_type in {stationary_combustion, mobile_combustion}, all on the same entry. Keep unclear-source operational entries in the overall operational measure, but not in known-source subgroups; report their coverage separately. These are documented aggregation rules, not yet production code.
+
+4. Broad scope indicators are ANY over valid matching entries. Preserve both the returned and expected scope labels in diagnostic data. Category-described indicators are not equivalent to legacy's intended implementation-only measure.
+5. Collapse exact duplicate entries. Neither entries, distinct category assignments nor repeated passages are distinct-project counts. Retain existing report-year mapping, pooling and lag conventions.
+6. Newly operational evidence can be examined separately, but these labels do not establish a complete first-adoption history or by themselves justify an event study. Keep company-year coverage and unresolved implementation diagnostics. A firm-year can have operational and planned evidence simultaneously. Predetermine which measures enter headline versus secondary analysis rather than choose by resulting significance.
+
+Parser/validator, panel/regression/report integration and full-run preparation remain outstanding. The definition stays draft until those are ready; no paid batch has been launched.

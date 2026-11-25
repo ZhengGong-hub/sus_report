@@ -1,13 +1,13 @@
 {
   "id": "source_aligned",
-  "revision": "compact-assessments-review-2026-11-17",
+  "revision": "category-assignments-source-type-review-2026-11-25",
   "status": "draft",
   "postprocessor": "source_aligned",
   "sha256": {
-    "prompt.txt": "f628ea89e361cb99b7c3e51f0c22ec624d4395f585931e8d626135f32b4ef636",
-    "schema.json": "7a1cbe941ac558e10ad4c7975918724e4f8e303c692e0622457acdcf8be24aea",
-    "taxonomy.json": "e23a2eb674c6125c4f92008a3bd6a18ddf7223f4500ee3e6f86fcd13cd7ad48e",
-    "coding_guide.md": "ce5e3d110ebc2ebcdbb88763b95e84030767d7b6f162833bfc1724b933aff6a4",
-    "sources.md": "0cdff94f544e7dcd847fdd51c043962b37f691a4ce158a5ab502e6dadabcffae"
+    "prompt.txt": "70d21cd9f287465546243a041b230bb9647ef45b152d46a8e266f0756e9e3237",
+    "schema.json": "34c0e59c101adc2c474e85a84e22b456bdc0f7883e1b04d78fe397fb33bc3ce2",
+    "taxonomy.json": "53a31a50d15c33f3b7e8756171802918d3d2bcf3a7ac3073789044d9fcb9c14b",
+    "coding_guide.md": "134a688c006fce77f660d41bc910204c59a5f544d7eab9016a0274dc3fa69fcc",
+    "sources.md": "054a7efd88be61494ee712a87faeac8012abda72d6882b7649285736a2f2068b"
   }
 }
