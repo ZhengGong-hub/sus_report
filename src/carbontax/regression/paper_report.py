@@ -47,9 +47,11 @@ def tex(value):
     return "".join(mapping.get(c, c) for c in str(value))
 
 
-def select_results(table):
+def select_results(table, extra_families=()):
+    # extra_families: experiment-defined regressor families, reported beside the built-in ones
+    families = list(FAMILIES) + list(extra_families)
     selected = table[table.window.eq(1) & table.lag.eq(1) & table['transform'].isin(['log', 'delta_log']) &
-                     table.regressors.isin(FAMILIES)].copy()
+                     table.regressors.isin(families)].copy()
     if selected.empty:
         raise ValueError("No window-1, lag-1 log/delta-log report specifications in saved results")
     if "action_measure" not in selected:
@@ -66,7 +68,8 @@ def select_results(table):
 
 
 def measure_rows(block):
-    return block[block.term.str.startswith(("tier1_", "tier2_")) &
+    # measure_ = experiment-defined measures (carbontax.experiments)
+    return block[block.term.str.startswith(("tier1_", "tier2_", "measure_")) &
                  (block.regression_mode.eq("pooled") | block.term.eq(block.model_dummy))]
 
 
@@ -213,7 +216,7 @@ def write_report(run_name, section, table=None):
     output = Path(regression_results_dir(run_name)).resolve()
     output.mkdir(parents=True, exist_ok=True)
     table = pd.read_csv(source) if table is None else table
-    selected = select_results(table)
+    selected = select_results(table, section.get("custom_regressors", {}))
     factors_path = source.parent / "factor_control_settings.json"
     factor_names = []
     data_notes = [r"\subsection{Financial controls and missing values}"]
@@ -302,16 +305,16 @@ def write_report(run_name, section, table=None):
             group = canonical_rows(group)
             # Do not average dummy and share coefficients, which have different units.
             estimated = measure_rows(group[group.action_measure.eq("dummy") & group['transform'].eq('log')]).groupby("term").coef.mean().sort_values().index.tolist()
-            expected = flags_for(family, outcome, section["outcome_scope"])
+            expected = flags_for(family, outcome, section["outcome_scope"], custom_regressors=section.get("custom_regressors"))
             terms = estimated + [t for t in expected if t not in estimated]
-            heading = f"{OUTCOMES.get(outcome,outcome)} / {FAMILIES[family]} / Lag 1"
+            heading = f"{OUTCOMES.get(outcome,outcome)} / {FAMILIES.get(family, family)} / Lag 1"
             share_limits = interval_limits(group[group.action_measure.ne("dummy")])
             available = [a for a in ACTION_MEASURES if group.action_measure.eq(a).any()]
             for action_index, action_measure in enumerate(available):
                 if action_index:
                     lines.append(r"\clearpage")
                 variant = group[group.action_measure.eq(action_measure)]
-                lines.append(r"\subsubsection{"+tex(FAMILIES[family]+" / Lag 1 / "+ACTION_MEASURES[action_measure])+"}")
+                lines.append(r"\subsubsection{"+tex(FAMILIES.get(family, family)+" / Lag 1 / "+ACTION_MEASURES[action_measure])+"}")
                 lines += [r"\begin{figure}[H]\centering\singlespacing",
                           r"\caption{"+tex(heading+" / "+ACTION_MEASURES[action_measure])+"}",
                           r"\label{fig:results-"+str(len(manifest['figures'])+1)+"}",

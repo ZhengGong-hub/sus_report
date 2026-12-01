@@ -80,6 +80,11 @@ def regression_dir(run_name: str) -> str:
     return os.path.join(run_dir(run_name), "regression")
 
 
+# one folder per analysis experiment of this run (written by carbontax.experiments)
+def analysis_dir(run_name: str, experiment_id: str) -> str:
+    return os.path.join(run_dir(run_name), "analysis", experiment_id)
+
+
 def panel_csv(run_name: str) -> str:  # one row per company-year (written by build_panel)
     return os.path.join(regression_dir(run_name), "panel.csv")
 

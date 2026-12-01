@@ -33,7 +33,15 @@ CELL: list[str] = ["companyid", "year"]
 
 
 class PanelBuilder:
-    def __init__(self, run_name: str, section: dict, data: dict):
+    # The keyword args serve experiments: precomputed chunk measures in place of the parsed CSV's
+    # legacy flags, an isolated output folder, and missing evidence kept missing instead of False.
+    def __init__(self, run_name: str, section: dict, data: dict, *,
+                 chunk_frame: pd.DataFrame | None = None, flag_cols: list[str] | None = None,
+                 output_dir: str | None = None, preserve_missing: bool = False):
+        self.chunk_frame = chunk_frame
+        self.flag_cols = list(FLAG_COLS if flag_cols is None else flag_cols)
+        self.output_dir = output_dir
+        self.preserve_missing = preserve_missing
         self.run_name = run_name
         self.file_type = section["file_type"]
         self.year_from = section["year_from"]
@@ -59,7 +67,10 @@ class PanelBuilder:
         if self.trucost_join_tolerance_days < 1:
             raise ValueError("regression.panel.trucost_join_tolerance_days must be a positive day count, "
                              f"got {self.trucost_join_tolerance_days!r}")
-        for path in (parsed_csv(self.run_name), self.mapping_csv, self.trucost_csv, combined_ref(self.run_name)):
+        inputs = [self.mapping_csv, self.trucost_csv, combined_ref(self.run_name)]
+        if chunk_frame is None:
+            inputs.append(parsed_csv(self.run_name))
+        for path in inputs:
             if not os.path.exists(path):
                 raise FileNotFoundError(f"Panel input not found: {path}")
         # n_chunks_total is written by stage 2; a ref parquet predating that change lacks the
@@ -71,7 +82,8 @@ class PanelBuilder:
 
     def run(self) -> pd.DataFrame:
         panel = self.build()
-        dest = panel_csv(self.run_name)
+        dest = (os.path.join(self.output_dir, "regression", "panel.csv")
+                if self.output_dir else panel_csv(self.run_name))
         os.makedirs(os.path.dirname(dest), exist_ok=True)
         panel.to_csv(dest, index=False)
         logger.info("Wrote %d rows across windows %s → %s", len(panel), self.windows, dest)
@@ -242,6 +254,8 @@ class PanelBuilder:
         return totals
 
     def _load_chunks(self) -> pd.DataFrame:
+        if self.chunk_frame is not None:
+            return self.chunk_frame.copy()
         path = parsed_csv(self.run_name)
         header = pd.read_csv(path, nrows=0).columns
         missing = [c for c in CHUNK_COLS if c not in header]
@@ -280,15 +294,21 @@ class PanelBuilder:
             "pages_missing": g.noOfPages.apply(lambda s: s.isna().any()),
         })
 
-    @staticmethod
-    def _chunk_level(df: pd.DataFrame) -> pd.DataFrame:
+    def _chunk_level(self, df: pd.DataFrame) -> pd.DataFrame:
         g = df.groupby(CELL)
         counts = pd.DataFrame({"n_chunks": g.chunk_ids.size(), "chunk_tokens": g.prompt_tokens.sum()})
         # _any = the dummy (measure appears anywhere in the firm-year). _flagged is the raw
         # count of chunks carrying the measure; _add_shares turns it into _share once the
         # denominator is known, since that lives on the filing-level frame.
-        anys = g[FLAG_COLS].any().astype("int8").add_suffix("_any")
-        flagged = g[FLAG_COLS].sum().astype("int32").add_suffix("_flagged")
+        anys = g[self.flag_cols].any().astype("int8").add_suffix("_any")
+        flagged = g[self.flag_cols].sum().astype("int32").add_suffix("_flagged")
+        if self.preserve_missing:
+            # Incomplete evidence must not turn into a zero, or a partial-data share.
+            missing = df[self.flag_cols].isna().groupby([df[c] for c in CELL]).any()
+            anys = anys.mask(missing.set_axis(anys.columns, axis=1))
+            flagged = flagged.mask(missing.set_axis(flagged.columns, axis=1))
+            counts["n_chunks_invalid"] = df[self.flag_cols].isna().any(axis=1).groupby(
+                [df[c] for c in CELL]).sum()
         return pd.concat([counts, anys, flagged], axis=1)
 
     def _add_shares(self, panel: pd.DataFrame) -> pd.DataFrame:
@@ -307,11 +327,11 @@ class PanelBuilder:
         if (panel.n_chunks > panel.n_chunks_total).any():
             raise ValueError("some cells have more kept chunks than total chunks — the ref parquet "
                              "and the parsed CSV disagree about which chunks exist")
-        flagged = panel[[f"{f}_flagged" for f in FLAG_COLS]]
+        flagged = panel[[f"{f}_flagged" for f in self.flag_cols]]
         total = flagged.div(panel.n_chunks_total, axis=0).astype("float32")
         filtered = flagged.div(panel.n_chunks, axis=0).astype("float32")
         shares = (filtered if self.share_denominator == "keyword_chunks" else total).copy()
-        shares.columns = [f"{f}_share" for f in FLAG_COLS]
-        total.columns = [f"{f}_share_total_chunk" for f in FLAG_COLS]
-        filtered.columns = [f"{f}_share_filtered_chunk" for f in FLAG_COLS]
+        shares.columns = [f"{f}_share" for f in self.flag_cols]
+        total.columns = [f"{f}_share_total_chunk" for f in self.flag_cols]
+        filtered.columns = [f"{f}_share_filtered_chunk" for f in self.flag_cols]
         return pd.concat([panel.drop(columns=list(flagged.columns)), shares, total, filtered], axis=1)

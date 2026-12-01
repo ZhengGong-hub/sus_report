@@ -1,0 +1,36 @@
+# Own-operations S1/S2 actions that are operational (new, ongoing, or timing unclear).
+experiment_id: source_aligned_operational
+extraction_config: config/run_trucost_v3.yaml
+settings_from: config/run_trucost_v3.yaml
+stop_after: regression
+
+measures:
+  s1_operational:
+    where:
+      tier1: [S1]
+      tier2: all
+      actor: [own_operations]
+      implementation: [newly_operational, ongoing_operational, operational_timing_unclear]
+      source_type: all
+    aggregation: any
+  s2_operational:
+    where:
+      tier1: [S2]
+      tier2: all
+      actor: [own_operations]
+      implementation: [newly_operational, ongoing_operational, operational_timing_unclear]
+      source_type: all
+    aggregation: any
+
+models:
+  operational: [s1_operational, s2_operational]
+
+sample:
+  start_year: 2018
+  end_year: null
+  minimum_firms: 10
+
+panel: {}
+regression:
+  outcomes: [intensity_ghg_scope_1, intensity_ghg_scope_2_location_based, intensity_ghg_scope_2_market_based]
+  lags: [1]

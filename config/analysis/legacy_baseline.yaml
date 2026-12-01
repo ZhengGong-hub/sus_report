@@ -1,0 +1,25 @@
+# Legacy tier-1 family re-expressed as an experiment: must reproduce trucost_v2's tier1 coefficients.
+experiment_id: legacy_baseline
+extraction_config: config/run_trucost_v2.yaml   # which saved extraction run (run_name, definition, data paths)
+settings_from: config/run_trucost_v2.yaml       # base regression.panel / regression.specs; overridden below
+stop_after: regression                          # validate | panel | regression
+
+# measure name → condition on the chunk's extraction; firm-year value = any chunk matches
+measures:
+  s1:  {legacy_flag: tier1_S1,  aggregation: any}
+  s2:  {legacy_flag: tier1_S2,  aggregation: any}
+  s3u: {legacy_flag: tier1_S3U, aggregation: any}
+  s3d: {legacy_flag: tier1_S3D, aggregation: any}
+  cdr: {legacy_flag: tier1_CDR, aggregation: any}
+
+# model family → measures entered together in one regression
+models:
+  scopes: [s1, s2, s3u, s3d, cdr]
+
+sample:
+  start_year: null      # outcome years, inclusive; null = open-ended
+  end_year: null
+  minimum_firms: 10
+
+panel: {}               # overrides of settings_from regression.panel
+regression: {}          # overrides of settings_from regression.specs

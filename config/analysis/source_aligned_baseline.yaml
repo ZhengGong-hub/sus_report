@@ -1,0 +1,25 @@
+# Every source-aligned action, by tier-1 scope — the broadest V3 measure set.
+experiment_id: source_aligned_baseline
+extraction_config: config/run_trucost_v3.yaml
+settings_from: config/run_trucost_v3.yaml
+stop_after: regression
+
+# Every field is explicit: a list of allowed values, or `all`. AND across fields, OR within a list,
+# all on the same action.
+measures:
+  s1:  {where: {tier1: [S1],  tier2: all, actor: all, implementation: all, source_type: all}, aggregation: any}
+  s2:  {where: {tier1: [S2],  tier2: all, actor: all, implementation: all, source_type: all}, aggregation: any}
+  s3u: {where: {tier1: [S3U], tier2: all, actor: all, implementation: all, source_type: all}, aggregation: any}
+  s3d: {where: {tier1: [S3D], tier2: all, actor: all, implementation: all, source_type: all}, aggregation: any}
+  cdr: {where: {tier1: [CDR], tier2: all, actor: all, implementation: all, source_type: all}, aggregation: any}
+
+models:
+  scopes: [s1, s2, s3u, s3d, cdr]
+
+sample:
+  start_year: null
+  end_year: null
+  minimum_firms: 10
+
+panel: {}
+regression: {}

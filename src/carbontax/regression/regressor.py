@@ -77,8 +77,13 @@ REGRESSOR_SETS = {
 SCOPED_SETS = ("scope_matched", "scope_mismatched")
 
 
-def flags_for(fam: str, y_col: str, outcome_scope: dict, action_measure="dummy") -> list[str]:
+def flags_for(fam: str, y_col: str, outcome_scope: dict, action_measure="dummy", custom_regressors=None) -> list[str]:
     """Which dummies go on the right-hand side for this family × outcome."""
+    if custom_regressors and fam in custom_regressors:
+        family = custom_regressors[fam]
+        if isinstance(family, dict):  # outcome-scoped family {scope: [flags]}; empty when the outcome has none
+            family = family.get(outcome_scope.get(y_col), [])
+        return action_terms(family, action_measure)
     if fam not in SCOPED_SETS:
         return action_terms(REGRESSOR_SETS[fam], action_measure)
     matched = [f"tier2_{m}_any" for m, s in MEASURE_SCOPE.items() if s == outcome_scope[y_col]]
@@ -135,9 +140,17 @@ def winsorize(frame: pd.DataFrame, columns: list[str], tail: float) -> tuple[pd.
 
 
 class Regressor:
-    def __init__(self, run_name: str, section: dict):
-        self.report_section = dict(section)
-        self.run_name = run_name
+    def __init__(self, run_name: str, section: dict, *, output_dir: str | None = None,
+                 families: dict | None = None):
+        # families: experiment-defined regressor sets {name: [panel flag, ...]}, used beside REGRESSOR_SETS
+        self.custom_regressors = families or {}
+        self.report_section = dict(section, custom_regressors=self.custom_regressors)
+        # paths.* join run_name under batch_folder/; an absolute path wins that join, so every
+        # artifact (panel read, results, tables, report) lands in the experiment directory instead.
+        self.run_name = os.path.abspath(output_dir) if output_dir else run_name
+        self.sample_start_year = section["sample_start_year"]  # outcome years; null = open-ended
+        self.sample_end_year = section["sample_end_year"]
+        self.minimum_firms = section["minimum_firms"]
         self.windows = section["window"]
         self.outcomes = section["outcomes"]
         transform = section["outcome_transform"]
@@ -159,7 +172,7 @@ class Regressor:
 
         if not isinstance(self.regressors, list) or not self.regressors:
             raise ValueError(f"regressors must be a non-empty list, got {self.regressors!r}")
-        unknown = [f for f in self.regressors if f not in REGRESSOR_SETS and f not in SCOPED_SETS]
+        unknown = [f for f in self.regressors if f not in REGRESSOR_SETS and f not in SCOPED_SETS and f not in self.custom_regressors]
         if unknown:
             raise ValueError(f"unknown regressors {unknown}; "
                              f"have {sorted(set(REGRESSOR_SETS) | set(SCOPED_SETS))}")
@@ -367,7 +380,7 @@ class Regressor:
         b = block.copy()
         b["stars"] = np.select([b.p < 0.01, b.p < 0.05, b.p < 0.10], ["***", "**", "*"], "")
         action_measure = block.iloc[0].get("action_measure", "dummy")
-        flags = flags_for(fam, y_col, self.outcome_scope, action_measure)
+        flags = flags_for(fam, y_col, self.outcome_scope, action_measure, self.custom_regressors)
         mode = block.iloc[0].get("regression_mode", "pooled")
         if mode == "separate":
             flags = [block.iloc[0].model_dummy]
@@ -448,6 +461,13 @@ class Regressor:
             raise KeyError("Factor controls are missing; attach annual factors before estimation")
         # Source lagged X from all report rows, independent of outcome eligibility.
         lag_source = d.copy()
+        # Restrict outcome years only; preserve earlier reports for lag construction.
+        if self.sample_start_year is not None:
+            d = d[d.year >= self.sample_start_year]
+        if self.sample_end_year is not None:
+            d = d[d.year <= self.sample_end_year]
+        if self.sample_start_year is not None or self.sample_end_year is not None:
+            record("Configured outcome-year range", d)
         d = d[d[y_col].notna()]
         record("Current outcome available", d)
         if transform == "delta_log":
@@ -468,11 +488,15 @@ class Regressor:
 
         # an outcome with no taxonomy scope (water, waste, the cross-scope aggregates) has no
         # matched or mismatched measure set, so those families simply do not apply to it
-        if fam in SCOPED_SETS and y_col not in self.outcome_scope:
+        scoped = fam in SCOPED_SETS or isinstance(self.custom_regressors.get(fam), dict)
+        if scoped and y_col not in self.outcome_scope:
             logger.info("SKIP %s / %s / lag %d / fe %s: outcome has no scope in outcome_scope",
                         fam, y_col, lag, fe_label(fe))
             return []
-        flags = flags_for(fam, y_col, self.outcome_scope, action_measure)
+        flags = flags_for(fam, y_col, self.outcome_scope, action_measure, self.custom_regressors)
+        if not flags:  # an outcome-scoped family lists no measures for this outcome's scope
+            logger.info("SKIP %s / %s: no measures for scope %s", fam, y_col, self.outcome_scope[y_col])
+            return []
         missing = [f for f in flags if f not in d.columns]
         if missing:
             raise KeyError(f"{fam} flags absent from the panel: {missing}")
@@ -507,7 +531,7 @@ class Regressor:
         # raised on: a grid is expected to have corners a sparse outcome cannot fill. Structural
         # problems above (absent columns, unknown config) still raise.
         # singleton firms are left to pyfixest (fixef_rm="singleton"), which removes them iteratively
-        if len(d) < 50 or d.companyid.nunique() < 10:
+        if len(d) < 50 or d.companyid.nunique() < self.minimum_firms:
             logger.warning("SKIP %s / %s / lag %d / fe %s: sample too small — %d rows, %d firms",
                            fam, y_col, lag, fe_label(fe), len(d), d.companyid.nunique())
             return []
@@ -540,6 +564,10 @@ class Regressor:
         results = []
         for mode, dummy, model_flags in models:
             terms, diag = fe_ols(d, "dep_y", model_flags + kept_controls, fe, self.cluster)
+            if diag['n_firms'] < self.minimum_firms:
+                logger.warning("SKIP fitted model: %d firms after singleton removal, minimum %d",
+                               diag['n_firms'], self.minimum_firms)
+                continue
             model_audit = audit + [{"Step": "Final sample (after singleton removal)" if fe else "Final sample",
                                    "Firm-years": f"{diag['n_obs']:,}",
                                    "Companies": f"{diag['n_firms']:,}"}]

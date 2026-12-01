@@ -1,0 +1,70 @@
+# V2-style report for V3: Tier 2 (each category), Tier 1 (each scope), Scope-matched (categories of the outcome's scope).
+experiment_id: source_aligned_tiers
+extraction_config: config/run_trucost_v3.yaml
+settings_from: config/run_trucost_v3.yaml
+stop_after: regression
+
+# One measure per category or scope; every other field unrestricted (`all`).
+measures:
+  t1_s1: {where: {tier1: [S1], tier2: all, actor: all, implementation: all, source_type: all}, aggregation: any}
+  t1_s2: {where: {tier1: [S2], tier2: all, actor: all, implementation: all, source_type: all}, aggregation: any}
+  t1_s3u: {where: {tier1: [S3U], tier2: all, actor: all, implementation: all, source_type: all}, aggregation: any}
+  t1_s3d: {where: {tier1: [S3D], tier2: all, actor: all, implementation: all, source_type: all}, aggregation: any}
+  t1_cdr: {where: {tier1: [CDR], tier2: all, actor: all, implementation: all, source_type: all}, aggregation: any}
+  direct_energy_efficiency: {where: {tier1: all, tier2: [direct_energy_efficiency], actor: all, implementation: all, source_type: all}, aggregation: any}
+  fuel_switching: {where: {tier1: all, tier2: [fuel_switching], actor: all, implementation: all, source_type: all}, aggregation: any}
+  onsite_renewables_direct: {where: {tier1: all, tier2: [onsite_renewables_direct], actor: all, implementation: all, source_type: all}, aggregation: any}
+  fgas_substitution: {where: {tier1: all, tier2: [fgas_substitution], actor: all, implementation: all, source_type: all}, aggregation: any}
+  methane_fugitive: {where: {tier1: all, tier2: [methane_fugitive], actor: all, implementation: all, source_type: all}, aggregation: any}
+  process_emissions: {where: {tier1: all, tier2: [process_emissions], actor: all, implementation: all, source_type: all}, aggregation: any}
+  electrification: {where: {tier1: all, tier2: [electrification], actor: all, implementation: all, source_type: all}, aggregation: any}
+  other_direct_action: {where: {tier1: all, tier2: [other_direct_action], actor: all, implementation: all, source_type: all}, aggregation: any}
+  ppa: {where: {tier1: all, tier2: [ppa], actor: all, implementation: all, source_type: all}, aggregation: any}
+  rec_goo: {where: {tier1: all, tier2: [rec_goo], actor: all, implementation: all, source_type: all}, aggregation: any}
+  renewable_electricity_general: {where: {tier1: all, tier2: [renewable_electricity_general], actor: all, implementation: all, source_type: all}, aggregation: any}
+  low_carbon_heat: {where: {tier1: all, tier2: [low_carbon_heat], actor: all, implementation: all, source_type: all}, aggregation: any}
+  purchased_energy_efficiency: {where: {tier1: all, tier2: [purchased_energy_efficiency], actor: all, implementation: all, source_type: all}, aggregation: any}
+  onsite_renewables_purchased: {where: {tier1: all, tier2: [onsite_renewables_purchased], actor: all, implementation: all, source_type: all}, aggregation: any}
+  other_purchased_energy_action: {where: {tier1: all, tier2: [other_purchased_energy_action], actor: all, implementation: all, source_type: all}, aggregation: any}
+  c1_supplier_engagement: {where: {tier1: all, tier2: [c1_supplier_engagement], actor: all, implementation: all, source_type: all}, aggregation: any}
+  c1_material_substitution: {where: {tier1: all, tier2: [c1_material_substitution], actor: all, implementation: all, source_type: all}, aggregation: any}
+  c2_capital_goods: {where: {tier1: all, tier2: [c2_capital_goods], actor: all, implementation: all, source_type: all}, aggregation: any}
+  c3_fuel_energy: {where: {tier1: all, tier2: [c3_fuel_energy], actor: all, implementation: all, source_type: all}, aggregation: any}
+  c4_upstream_transport: {where: {tier1: all, tier2: [c4_upstream_transport], actor: all, implementation: all, source_type: all}, aggregation: any}
+  c5_waste_ops: {where: {tier1: all, tier2: [c5_waste_ops], actor: all, implementation: all, source_type: all}, aggregation: any}
+  c6_business_travel: {where: {tier1: all, tier2: [c6_business_travel], actor: all, implementation: all, source_type: all}, aggregation: any}
+  c7_commuting: {where: {tier1: all, tier2: [c7_commuting], actor: all, implementation: all, source_type: all}, aggregation: any}
+  c8_upstream_leased: {where: {tier1: all, tier2: [c8_upstream_leased], actor: all, implementation: all, source_type: all}, aggregation: any}
+  packaging: {where: {tier1: all, tier2: [packaging], actor: all, implementation: all, source_type: all}, aggregation: any}
+  other_upstream_action: {where: {tier1: all, tier2: [other_upstream_action], actor: all, implementation: all, source_type: all}, aggregation: any}
+  c9_downstream_transport: {where: {tier1: all, tier2: [c9_downstream_transport], actor: all, implementation: all, source_type: all}, aggregation: any}
+  c10_processing: {where: {tier1: all, tier2: [c10_processing], actor: all, implementation: all, source_type: all}, aggregation: any}
+  c11_use_phase: {where: {tier1: all, tier2: [c11_use_phase], actor: all, implementation: all, source_type: all}, aggregation: any}
+  c12_eol: {where: {tier1: all, tier2: [c12_eol], actor: all, implementation: all, source_type: all}, aggregation: any}
+  c13_downstream_leased: {where: {tier1: all, tier2: [c13_downstream_leased], actor: all, implementation: all, source_type: all}, aggregation: any}
+  c14_franchises: {where: {tier1: all, tier2: [c14_franchises], actor: all, implementation: all, source_type: all}, aggregation: any}
+  c15_investments: {where: {tier1: all, tier2: [c15_investments], actor: all, implementation: all, source_type: all}, aggregation: any}
+  other_downstream_action: {where: {tier1: all, tier2: [other_downstream_action], actor: all, implementation: all, source_type: all}, aggregation: any}
+  nbs: {where: {tier1: all, tier2: [nbs], actor: all, implementation: all, source_type: all}, aggregation: any}
+  tech_cdr: {where: {tier1: all, tier2: [tech_cdr], actor: all, implementation: all, source_type: all}, aggregation: any}
+  voluntary_offsets: {where: {tier1: all, tier2: [voluntary_offsets], actor: all, implementation: all, source_type: all}, aggregation: any}
+
+# Named like the legacy families so the report keeps its Tier 2 / Tier 1 / Scope-matched sections.
+# scope_matched picks the list by the outcome's scope (regression.specs.outcome_scope).
+models:
+  tier2: [direct_energy_efficiency, fuel_switching, onsite_renewables_direct, fgas_substitution, methane_fugitive, process_emissions, electrification, other_direct_action, ppa, rec_goo, renewable_electricity_general, low_carbon_heat, purchased_energy_efficiency, onsite_renewables_purchased, other_purchased_energy_action, c1_supplier_engagement, c1_material_substitution, c2_capital_goods, c3_fuel_energy, c4_upstream_transport, c5_waste_ops, c6_business_travel, c7_commuting, c8_upstream_leased, packaging, other_upstream_action, c9_downstream_transport, c10_processing, c11_use_phase, c12_eol, c13_downstream_leased, c14_franchises, c15_investments, other_downstream_action, nbs, tech_cdr, voluntary_offsets]
+  tier1: [t1_s1, t1_s2, t1_s3u, t1_s3d, t1_cdr]
+  scope_matched:
+    S1: [direct_energy_efficiency, fuel_switching, onsite_renewables_direct, fgas_substitution, methane_fugitive, process_emissions, electrification, other_direct_action]
+    S2: [ppa, rec_goo, renewable_electricity_general, low_carbon_heat, purchased_energy_efficiency, onsite_renewables_purchased, other_purchased_energy_action]
+    S3U: [c1_supplier_engagement, c1_material_substitution, c2_capital_goods, c3_fuel_energy, c4_upstream_transport, c5_waste_ops, c6_business_travel, c7_commuting, c8_upstream_leased, packaging, other_upstream_action]
+    S3D: [c9_downstream_transport, c10_processing, c11_use_phase, c12_eol, c13_downstream_leased, c14_franchises, c15_investments, other_downstream_action]
+    CDR: [nbs, tech_cdr, voluntary_offsets]
+
+sample:
+  start_year: null
+  end_year: null
+  minimum_firms: 10
+
+panel: {}
+regression: {}

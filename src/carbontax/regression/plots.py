@@ -20,9 +20,9 @@ MARKERS = ["o", "s", "D", "^", "v", "P"]
 
 def term_label(term):
     term = canonical_term(term)
-    if term.startswith("tier1_"):
-        return term.removeprefix("tier1_").removesuffix("_any")
-    for prefix in ("tier2_", "governance_"):
+    if term.startswith(("tier1_", "measure_t1_")):  # scope buckets read as S1, S2, S3U, ...
+        return term.removeprefix("tier1_").removeprefix("measure_t1_").removesuffix("_any").upper()
+    for prefix in ("tier2_", "governance_", "measure_"):
         term = term.removeprefix(prefix)
     label = term.removesuffix("_any").replace("_", " ").capitalize()
     for old, new in {"Ppa": "PPA", "Rec goo": "RECs / guarantees of origin", "Nbs": "Nature-based solutions",

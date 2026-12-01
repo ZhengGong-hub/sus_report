@@ -19,6 +19,8 @@ class TrucostPanelTest(unittest.TestCase):
         self.builder.share_denominator = "all_chunks"
         self.builder.previous_year_extra = []
         self.builder.disclosed_max_score = 2.4
+        self.builder.flag_cols = FLAG_COLS
+        self.builder.preserve_missing = False
         self.tc = pd.DataFrame({
             "companyid": ["a"] * 5 + ["b", "c", "c"],
             "year": [2019, 2020, 2021, 2022, 2023, 2021, 2020, 2022],

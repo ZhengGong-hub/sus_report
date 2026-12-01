@@ -1,0 +1,28 @@
+# Newly operational own-operations S1 actions on combustion sources.
+experiment_id: source_aligned_new_combustion
+extraction_config: config/run_trucost_v3.yaml
+settings_from: config/run_trucost_v3.yaml
+stop_after: regression
+
+measures:
+  s1_new_combustion:
+    where:
+      tier1: [S1]
+      tier2: all
+      actor: [own_operations]
+      implementation: [newly_operational]
+      source_type: [stationary_combustion, mobile_combustion]
+    aggregation: any
+
+models:
+  new_combustion: [s1_new_combustion]
+
+sample:
+  start_year: 2018
+  end_year: null
+  minimum_firms: 10
+
+panel: {}
+regression:
+  outcomes: [intensity_ghg_scope_1]
+  lags: [1]
