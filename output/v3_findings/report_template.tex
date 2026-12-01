@@ -1,0 +1,165 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=2.0cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,booktabs,graphicx,float,amsmath,amssymb,array,xcolor}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage[hidelinks]{hyperref}
+\setlength{\parskip}{4pt}\setlength{\parindent}{0pt}
+\definecolor{keyblue}{HTML}{1F5A8C}
+\newcommand{\keybox}[1]{\par\noindent\fcolorbox{keyblue}{keyblue!6}{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{#1}}\par}
+\newcommand{\verdict}[1]{\par\noindent\textbf{\color{keyblue}Takeaway.} #1\par}
+\newcommand{\step}[1]{\par\smallskip\noindent\textbf{\color{keyblue}#1}\par}
+
+\title{\textbf{Trucost V3: source-aligned extraction}\\[2pt]\large Set-up and first results on Scope 1 emissions}
+\author{}
+\date{\vspace{-1.2em}28 November 2026}
+
+\begin{document}
+\maketitle
+\vspace{-2.5em}
+
+\keybox{\textbf{Summary.}
+V3 re-extracts the same 221{,}026 report passages as V1/V2 and records each climate action with five attributes: scope, category, actor, implementation stage and emission source. Outcomes are Trucost values. The main specification links each year's report (window~1) to next year's emissions (lag~1); three-year windows are a robustness check.
+\begin{itemize}\setlength{\itemsep}{1pt}
+\item \textbf{R1.} Renewable-electricity purchases cut market-based Scope~2 growth by 11\% and leave location-based Scope~2 unchanged, as accounting rules require.
+\item \textbf{R2.} Scope~2 actions are followed by 4\% slower Scope~1 growth the next year.
+\item \textbf{R3.} Scope~1 intensity rises after a firm first reports Scope~1 action. For newly operational projects, the rise starts in the reporting year.
+\item \textbf{R4.} No simple Scope~1 dummy predicts lower Scope~1 (0 of 100).
+\item \textbf{Attributes.} They match GHG accounting, and they show that about 70\% of planned actions are reported operational a year later. Their link to emission changes has the expected signs but is not significant.
+\end{itemize}}
+
+%==========================================================================================
+\section{V3 set-up and how it differs from Test, V1 and V2}
+
+V1, V2 and V3 share the firm universe, PDF chunking, 16-keyword filter and model (\texttt{gpt-6-luna}). V3 sends exactly the same passages as V2, so \textbf{every difference between V2 and V3 comes from the extraction design}. V2 reproduces V1.
+
+\begin{table}[t]\centering\small
+\caption{Extraction runs compared}
+\begin{tabular}{>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{3.2cm}}
+\toprule
+ & Test & V1 & V2 & \textbf{V3} \\\midrule
+Purpose & Pilot & Main run & Reproduction of V1 & New extraction design \\
+Model & gpt-5.4-nano & gpt-6-luna & gpt-6-luna & gpt-6-luna \\
+Keyword filter & 2 (carbon, emission) & 16 & 16 & 16 \\
+Companies / filings & 1,892 / 11,756 & 1,914 / 11,976 & 1,914 / 11,976 & 1,914 / 11,976 \\
+Requests (chunks) & 177,041 & 221,026 & 221,026 & 221,026 (= V2) \\
+Definition & legacy v2.2 & legacy v2.2 & legacy v2.2 & \textbf{source-aligned} \\
+Output per chunk & 39 booleans & 39 booleans & 39 booleans & \textbf{list of actions} \\
+Taxonomy & 5 tier-1, 30 tier-2, 4 governance & same & same & 5 scopes, \textbf{37} categories \\
+Action attributes & none & none & none & \textbf{actor, implementation, source type} \\
+System prompt (tokens) & 889 & 889 & 889 & 1,386 \\
+Input / output tokens & 253M / 51M & 315M / 64M & 315M / 64M & 424M / \textbf{11M} \\
+Est.\ input cost & \$94.82 & \$15.73 & \$15.73 & \$21.22 \\
+Response validation & none & none & none & \textbf{strict} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{One record per action.} The legacy schema answered 39 yes/no questions per passage. V3 returns a list of actions, each with: \textbf{scope and category} (5 scopes, 37 GHG-Protocol categories), \textbf{actor} (own operations / other parties), \textbf{stage} (newly operational / ongoing / operational without date / planned / unclear) and \textbf{source type} (stationary, mobile, process, fugitive, purchased energy, other).
+
+\begin{figure}[H]\centering\includegraphics[width=\linewidth]{figures/setup_dimensions.pdf}
+\caption{Distribution of the %%NACTIONS%% valid action records over the new attributes.}\end{figure}
+
+\textbf{Strict validation.} A response must use the allowed values, and the scope must match the category. 99.6\% of passages pass; the 815 failures are scope/category mismatches in ambiguous categories (e.g.\ packaging). A failed passage counts as missing, never as ``no action''.
+
+\textbf{One extraction, many analyses.} Each analysis defines its measures as conditions on the five fields in a specification file and writes its own folder with input hashes and a code snapshot. V2 results reproduce exactly under the new code.
+
+%==========================================================================================
+\section{Empirical approach}
+
+\[
+y_{it} \;=\; \sum_k \beta_k\, D^{k}_{i,t-1} \;+\; \gamma \log(\text{n\_chunks})_{i,t-1} \;+\; \delta' F_{it} \;+\; \text{FE} \;+\; \varepsilon_{it}.
+\]
+$D^k=1$ if the firm's report for year $t-1$ contains an action meeting condition $k$. Controls: report length and 11 financial variables. Outcomes are log changes (sector and year fixed effects) or logs (firm and year fixed effects); standard errors are clustered by firm. Robustness checks: sector$\times$year effects, firm trends, no controls, leave-one-sector-out, window~3, and a \textbf{lead placebo} (next year's disclosure should not predict this year's outcome). ``Switching firms'' are the firms whose measure changes and therefore identify the coefficient. The results come from an exploratory search of over 1{,}000 regressions; we report only patterns that survive the checks.
+
+%==========================================================================================
+\section{Results}
+
+\subsection*{R1. Renewable purchases lower market-based Scope 2 \hfill\normalsize\textit{validation}}
+
+$\Delta\ln \text{S2}^{\text{market}}_{it} = \beta\,\text{RE}_{i,t-1} + \text{controls} + \text{FE}$, where RE $=1$ for a PPA, REC/GO or renewable purchase. A PPA or certificate lowers \emph{market-based} Scope~2 by construction but cannot affect \emph{location-based} Scope~2, which serves as the placebo.
+
+\begin{table}[H]\centering\small
+\caption{R1: coefficient, (SE), [switching firms]. Main sample: %%R1SAMPLE%%.}
+%%T1%%
+\end{table}
+
+\verdict{Market-based S2 growth falls by 11\%; location-based S2 does not move. The labels capture real activity. Few firms report market-based S2 (87 switching firms), too few for the firm-trend and lead checks to be informative.}
+
+%------------------------------------------------------------------------------------------
+\subsection*{R2. Scope 2 actions are followed by slower Scope 1 growth \hfill\normalsize\textit{main S1 result}}
+
+$\Delta\ln \text{S1}_{it} = \beta_1\text{S1} + \beta_2\text{S2} + \beta_3\text{S3U} + \beta_4\text{S3D} + \beta_5\text{CDR} + \text{controls} + \text{FE}$, all scopes at $t-1$. $\beta_2$ measures S2 actions (energy purchasing and efficiency), holding the other scopes constant.
+
+\begin{table}[H]\centering\small\caption{R2, $\beta_2$: coefficient, (SE), [switching firms]. Main sample: %%R2SAMPLE%%.}
+%%T2%%
+\end{table}
+
+\verdict{Scope~1 grows 4\% more slowly in the year after a firm reports S2 actions. The result holds with sector$\times$year effects, without controls, without any single sector and with window~3; the lead placebo is zero. It fades with firm-specific trends. The likely channel is energy-management programmes that also cut on-site fuel use.}
+
+%------------------------------------------------------------------------------------------
+\subsection*{R3. Scope 1 intensity around a firm's first S1 disclosure \hfill\normalsize\textit{event study}}
+
+We follow each firm's S1 intensity before and after the \emph{first} report containing an S1 action, provided an earlier report did not contain it. Comparison firms report at least twice and never contain the action. We estimate $\ln y_{it} = \alpha_i + \tau_t + \sum_{k\neq-1}\theta_k\mathbf{1}[t-E_i=k] + \varepsilon_{it}$ with Gardner's two-stage estimator, which handles events in different years. We do this for six event definitions (Table~\ref{tab:defs}); Figure~\ref{fig:defs} contrasts the broadest with a stage-based one.
+
+\begin{figure}[H]\centering\includegraphics[width=.86\linewidth]{figures/r3_design.pdf}
+\caption{Design for one adopting and one comparison firm.}\end{figure}
+
+\begin{figure}[H]\centering\includegraphics[width=.92\linewidth]{figures/r3_defs.pdf}
+\caption{S1 intensity around the first report of (a) any S1 action and (b) a newly operational S1 action (95\% CI; $k=-1$ is the reference).}\label{fig:defs}\end{figure}
+
+\begin{table}[H]\centering\small\caption{All six event definitions: samples, pre-trend test, estimates at $k=0$ and $k=+4$.}\label{tab:defs}
+%%T3%%
+\end{table}
+
+\verdict{Whatever the definition, S1 intensity is 0.27--0.56 higher four years after the first disclosure. The stage attribute decides the timing: newly operational projects coincide with an immediate jump ($+0.21$ to $+0.28$), while a general S1 mention shows no jump and a rise only from year~2. Firms start reporting S1 action when their S1 is rising, so S1 disclosure dummies are biased upward (R4). The broad event alone, which is all the legacy schema allows, would hide the jump.}
+
+%------------------------------------------------------------------------------------------
+\subsection*{R4. Simple S1 dummies never predict lower Scope 1 \hfill\normalsize\textit{context}}
+
+$\ln \text{S1}_{it} = \beta D^m_{i,t-1} + \text{controls} + \text{firm} + \text{year}$, run separately for 100 S1 measures: every combination of actor, stage and source type, plus each S1 category. 4{,}510 firm-years, 1{,}180 firms, %%R4SW%% switching firms.
+
+\begin{figure}[H]\centering\includegraphics[width=.78\linewidth]{figures/r4_search.pdf}
+\caption{$t$-statistics of all 100 S1 measures (window 1), against the no-effect distribution.}\end{figure}
+
+\verdict{%%R4NEG%% negative and %%R4POS%% positive significant coefficients, against 2--3 per side by chance (window~3: %%R4NEG3%% and %%R4POS3%%). No combination of attributes turns an S1 dummy negative.}
+
+%==========================================================================================
+\section{What the new attributes add}
+
+\step{4.1 They match GHG accounting}
+\begin{figure}[H]\centering\includegraphics[width=\linewidth]{figures/attr_coherence.pdf}
+\caption{Actor (a) and source type (b) of all valid action records, by scope (row \%).}\end{figure}
+The model assigns actor and source independently of scope, yet 96\% of S1 actions are the firm's own and 91\% name a specific S1 source; 99.7\% of S2 actions concern purchased energy; 99\% of downstream Scope~3 actions involve other parties.
+
+\step{4.2 Plans become operational}
+For 3{,}151 pairs of consecutive reports (1{,}157 firms), we check whether a category the firm planned in $t-1$ is reported as operational in $t$.
+
+\begin{figure}[H]\centering\includegraphics[width=.86\linewidth]{figures/attr_follow.pdf}
+\caption{Share of categories operational in year $t$, with a plan in $t-1$ (blue) and without (grey).}\end{figure}
+
+%%FS1%%\% of S1 plans and %%FS2%%\% of S2 plans are reported as operational a year later, 2 to 30 times the rate without a plan (fuel switching 55\% vs 9\%, methane control 86\% vs 3\%, PPAs 45\% vs 4\%). 11--57\% of plans disappear from the next report. Some persistence may come from repeated report text.
+
+\step{4.3 Attributes and emission changes}
+We split R1 and R2 by stage and actor, and compare firms that delivered an S1 or S2 plan with firms whose plan stalled.
+
+\begin{table}[H]\centering\footnotesize\caption{Splits by attribute: coefficient and [switching firms].}
+\resizebox{\linewidth}{!}{%%TSPLIT%%}
+\end{table}
+
+\verdict{The attributes are valid and reveal behaviour the legacy schema cannot: what firms plan, and what they deliver. On emissions they point the expected way (operational beats planned; delivered S1 plans show 3.4\% slower S1 growth than stalled ones), but the differences are not significant, and delivered S2 plans show nothing.}
+
+%==========================================================================================
+\section{What did not hold up}
+
+\begin{table}[H]\centering\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{7.2cm}>{\raggedright\arraybackslash}p{9.4cm}}\toprule
+Test (window 1, $\Delta\ln$ S1) & Result \\\midrule
+Newly operational own S1 projects on specific sources, over any S1 mention & $-0.003$ / $-0.014$, not significant; lead placebo positive \\
+Newly operational minus planned S1 (``walk vs talk'') & $-0.013$ / $-0.018$, not significant; lead placebo as large \\
+Own vs other parties; emission source; individual S1 categories; breadth & No consistent sign \\
+\bottomrule\end{tabular}\end{table}
+
+{\footnotesize\textit{Sources.} Extraction \texttt{batch\_folder/trucost\_v3/}; result files and scripts \texttt{output/v3\_findings/} (rebuilt by \texttt{build\_report.py}).}
+
+\end{document}
