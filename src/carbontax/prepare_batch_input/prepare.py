@@ -5,7 +5,8 @@ from carbontax.prepare_batch_input.preparer import BatchInputPreparer
 from carbontax.utils.logger import setup_logging
 
 # Which run config this stage reads — switch by commenting/uncommenting.
-CONFIG_PATH = "config/run_test_trucost.yaml"
+CONFIG_PATH = "config/run_trucost_v3.yaml"
+# CONFIG_PATH = "config/run_test_trucost.yaml"
 # CONFIG_PATH = "config/run_test_whole_universe.yaml"
 # CONFIG_PATH = "config/run.yaml"
 

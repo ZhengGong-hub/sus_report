@@ -1,4 +1,4 @@
-# Trucost V3: source-aligned extraction (draft; not ready for submission).
+# Trucost V3: source-aligned extraction.
 # Select this file in a stage's CONFIG_PATH before running it; existing defaults are unchanged.
 # Outputs are isolated in batch_folder/trucost_v3/.
 # All parameters are explicit: the code has no hidden defaults, a missing key fails loudly.
@@ -282,6 +282,10 @@ regression:
         - EBIT to Assets v2
         - Log Market Cap
         - 12M - 1M Price Momentum
+    # Outcome-year range (inclusive; null = open-ended). Earlier reports still feed the lags.
+    sample_start_year: null
+    sample_end_year: null
+    minimum_firms: 10                    # skip a model with fewer firms (also after singleton removal)
     min_switchers: 30                    # drop a flag identified off fewer firms than this
     # Firm-clustered CRV1 standard errors allow errors to correlate across years within a firm.
     # Applies to both transformations and both pooled and separate models.

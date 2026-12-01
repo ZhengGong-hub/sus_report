@@ -1,7 +1,7 @@
 {
   "id": "source_aligned",
   "revision": "category-assignments-source-type-review-2026-11-25",
-  "status": "draft",
+  "status": "ready",
   "postprocessor": "source_aligned",
   "sha256": {
     "prompt.txt": "70d21cd9f287465546243a041b230bb9647ef45b152d46a8e266f0756e9e3237",
@@ -9,5 +9,6 @@
     "taxonomy.json": "53a31a50d15c33f3b7e8756171802918d3d2bcf3a7ac3073789044d9fcb9c14b",
     "coding_guide.md": "134a688c006fce77f660d41bc910204c59a5f544d7eab9016a0274dc3fa69fcc",
     "sources.md": "054a7efd88be61494ee712a87faeac8012abda72d6882b7649285736a2f2068b"
-  }
+  },
+  "postprocessor_sha256": "21c881de57b4f5c24169c864753e31e3bed2229169a32ab68d3956e15c5d23d9"
 }

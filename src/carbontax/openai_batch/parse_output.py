@@ -40,6 +40,14 @@ def parse_output(run_name: str, preview: bool = False, extraction: dict | None =
     out_df = pd.read_csv(output_path, dtype={"custom_id": "string"})
     logger.info("Ref rows: %d, output rows: %d", len(ref_df), len(out_df))
 
+    if definition.name == "source_aligned":
+        if ref_df.chunk_ids.isna().any() or ref_df.chunk_ids.duplicated().any():
+            raise ValueError("Reference chunk IDs must be unique and present")
+        if out_df.custom_id.isna().any() or out_df.custom_id.duplicated().any():
+            raise ValueError("Response IDs must be unique and present")
+        if not out_df.custom_id.isin(ref_df.chunk_ids.astype(str)).all():
+            raise ValueError("Response contains unknown chunk IDs")
+
     flat_df = pd.DataFrame([row_processor(row) for _, row in out_df.iterrows()], index=out_df.index)
 
     meta_cols = ["custom_id", "model", "prompt_tokens", "completion_tokens"]
@@ -48,6 +56,11 @@ def parse_output(run_name: str, preview: bool = False, extraction: dict | None =
     )
 
     result = ref_df.merge(pd.concat([meta_df, flat_df], axis=1), on="chunk_ids", how="left")
+
+    if definition.name == "source_aligned":
+        result["validation_status"] = result.validation_status.fillna("missing")
+        audit_path = parsed_csv(run_name, preview=preview).replace(".csv", "__validation.csv")
+        result[["chunk_ids", "validation_status", "validation_error"]].to_csv(audit_path, index=False)
 
     result = result.apply(lambda col: col.map(_clean) if col.dtype == object else col)
 

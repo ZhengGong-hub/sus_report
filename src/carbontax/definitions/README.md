@@ -5,7 +5,7 @@
 | run_test_trucost.yaml | legacy | legacy |
 | run_trucost_v1.yaml | legacy | legacy |
 | run_trucost_v2.yaml | legacy | legacy |
-| run_trucost_v3.yaml | source_aligned (draft) | source_aligned (not implemented) |
+| run_trucost_v3.yaml | source_aligned | source_aligned |
 
 `legacy/prompt.txt` and `legacy/schema.json` were recovered from submitted requests, then checked against every request in V1 and V2 (221,026 each). They are the exact prompt string and JSON schema object sent to the API. JSON whitespace in the saved schema is reformatted; semantics are identical. `legacy/taxonomy.py` preserves the current historical taxonomy builder and metadata. `carbontax.taxonomy` remains a compatibility re-export for legacy panel/report code; do not point it at source_aligned.
 
@@ -17,7 +17,7 @@ extraction:
   postprocessor: legacy
 ```
 
-The registry checks integrity hashes and refuses mismatched processors or draft definitions. Legacy flat-boolean processing lives in `carbontax/postprocessing/legacy.py`. The source-aligned prompt, schema, cited coding guide and source register are now available for review. Its five-field category-assignment parser and downstream panel/report integration must be implemented before that definition is marked ready. No placeholder silently falls back to legacy processing.
+The registry checks integrity hashes and refuses mismatched processors or draft definitions. Legacy flat-boolean processing lives in `carbontax/postprocessing/legacy.py`. Source-aligned processing lives in `carbontax/postprocessing/source_aligned.py` (strict five-field validation; invalid or missing responses stay missing); measures, panel and regressions are built per analysis spec by `carbontax/experiments`. No placeholder silently falls back to legacy processing.
 
 For newly prepared runs, `definition_manifest.json` records the definition and postprocessor hashes, complete run configuration (when using the stage entry point), Git revision, and hashes of a copied source/dependency snapshot. `definition_snapshot/` preserves the exact prompt, schema, taxonomy, processing code and shared pipeline source. Preparation refuses to overwrite existing request shards. Download/parse and submit entry points check the selected definition against the manifest when present. Historical runs predate manifests and are supported through legacy selection; their original requests and responses remain untouched.
 

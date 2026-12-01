@@ -44,6 +44,9 @@ class Definition:
         if self.name == 'legacy':
             from carbontax.postprocessing.legacy import flatten_row
             return flatten_row
+        if self.name == 'source_aligned':
+            from carbontax.postprocessing.source_aligned import flatten_row
+            return flatten_row
         raise ValueError(f'No postprocessor registered for {self.name}')
 
     def verify_run(self, run_name: str) -> None:

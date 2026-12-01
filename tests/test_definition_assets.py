@@ -14,8 +14,10 @@ class DefinitionAssetsTest(unittest.TestCase):
         self.schema = json.loads((self.directory / 'schema.json').read_text())['schema']
         self.item = self.schema['properties']['actions']['items']
 
-    def test_review_assets_are_pinned_and_draft(self):
-        self.assertEqual(self.metadata['status'], 'draft')
+    def test_assets_and_postprocessor_are_pinned(self):
+        self.assertEqual(self.metadata['status'], 'ready')
+        processor = self.directory.parents[1] / 'postprocessing' / 'source_aligned.py'
+        self.assertEqual(hashlib.sha256(processor.read_bytes()).hexdigest(), self.metadata['postprocessor_sha256'])
         for name, expected in self.metadata['sha256'].items():
             with self.subTest(asset=name):
                 actual = hashlib.sha256((self.directory / name).read_bytes()).hexdigest()

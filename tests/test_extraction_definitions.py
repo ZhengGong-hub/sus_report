@@ -25,9 +25,8 @@ class DefinitionsTest(unittest.TestCase):
             cfg = load_run_config(f'config/run_{run}.yaml')
             self.assertEqual(load_definition(cfg['extraction']).name, 'legacy')
 
-    def test_draft_and_wrong_processor_fail(self):
-        with self.assertRaisesRegex(ValueError, 'draft'):
-            load_definition(load_run_config('config/run_trucost_v3.yaml')['extraction'])
+    def test_v3_loads_and_wrong_processor_fails(self):
+        self.assertEqual(load_definition(load_run_config('config/run_trucost_v3.yaml')['extraction']).name, 'source_aligned')
         with self.assertRaisesRegex(ValueError, 'must match'):
             load_definition({'definition':'legacy','postprocessor':'source_aligned'})
 
