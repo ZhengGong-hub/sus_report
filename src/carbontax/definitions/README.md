@@ -7,7 +7,7 @@
 | run_trucost_v2.yaml | legacy | legacy |
 | run_trucost_v3.yaml | source_aligned | source_aligned |
 
-`legacy/prompt.txt` and `legacy/schema.json` were recovered from submitted requests, then checked against every request in V1 and V2 (221,026 each). They are the exact prompt string and JSON schema object sent to the API. JSON whitespace in the saved schema is reformatted; semantics are identical. `legacy/taxonomy.py` preserves the current historical taxonomy builder and metadata. `carbontax.taxonomy` remains a compatibility re-export for legacy panel/report code; do not point it at source_aligned.
+`legacy/prompt.txt` and `legacy/schema.json` were recovered from submitted requests, then checked against every request in V1 and V2 (221,026 each). They are the exact prompt string and JSON schema object sent to the API. JSON whitespace in the saved schema is reformatted; semantics are identical. `legacy/taxonomy.py` preserves the current historical taxonomy builder and metadata. Legacy panel/report code imports it directly.
 
 The names describe independent methodological definitions, not chronological run numbers. A run YAML selects both fields:
 

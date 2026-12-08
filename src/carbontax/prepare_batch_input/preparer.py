@@ -60,11 +60,6 @@ class BatchInputPreparer:
         self.chunk_sample_seed = section["chunk_sample_seed"]
         if self.chunk_selection not in ("head", "random"):
             raise ValueError(f"Invalid chunk_selection: {self.chunk_selection}")
-        self.parser = PDFParser()
-        self.splitter = RecursiveTextSplitter(
-            max_length=section["chunk_max_tokens"],
-            overlap=section["chunk_overlap_tokens"],
-        )
         self.filter = SemanticFilter(keywords=section["filter_keywords"])
 
     def _freeze_definition(self) -> None:
@@ -174,13 +169,6 @@ class BatchInputPreparer:
                            len(ambiguous), sorted(ambiguous))
             fileids = [f for f in fileids if f not in ambiguous]
         return fileids
-
-    def _chunk_one_filing(self, fileid: str) -> pd.DataFrame:
-        # thin wrapper over the module-level impl (which the parallel workers also call)
-        return _chunk_one_filing_impl(
-            fileid, self.parser, self.splitter, self.filter, self.pdfs_dir, self.min_page_tokens,
-            self.section["max_chunks_per_file"], self.chunk_selection, self.chunk_sample_seed, self.model,
-        )
 
     def _load_mapping(self, companyids: list[int] = None, fileids: list[int] = None) -> pd.DataFrame:
         df = pd.read_csv(self.mapping_csv)
@@ -465,7 +453,7 @@ def _chunk_one_filing_impl(fileid: str, parser: PDFParser, splitter: RecursiveTe
     logger.info("Recursive split produced %d chunks", len(chunks_df))
 
     # keep only carbon/emission-relevant chunks
-    filtered = filt.filter(chunks_df, use_llm_classification=False)
+    filtered = filt.filter(chunks_df)
     logger.info("Semantic filter: %d chunks remaining", len(filtered))
 
     if max_chunks is not None and len(filtered) > max_chunks:  # null in YAML = no cap

@@ -12,7 +12,7 @@ Run configurations live in `config/`; outputs live in `batch_folder/<run_name>/`
 - [Source-aligned prompt, schema and coding guide](src/carbontax/definitions/source_aligned/README.md)
 - Legacy definitions: `src/carbontax/definitions/legacy/`; exact prompts/schemas recovered from historical requests.
 
-Legacy outputs Tier-1/Tier-2/governance booleans. Source-aligned proposes an `actions` list with `tier1`, `tier2`, `actor`, `implementation` and `source_type`. Its production parser and panel/report integration remain outstanding. `carbontax.taxonomy` is a legacy compatibility module, not the place to edit new definitions.
+Legacy outputs Tier-1/Tier-2/governance booleans. Source-aligned proposes an `actions` list with `tier1`, `tier2`, `actor`, `implementation` and `source_type`. Its production parser and panel/report integration remain outstanding.
 
 ## Layout
 

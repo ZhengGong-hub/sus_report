@@ -10,7 +10,7 @@ import pyarrow.parquet as pq
 
 from carbontax.paths import combined_ref, panel_csv, parsed_csv
 from carbontax.regression.outcomes import OUTCOMES, TOTAL_REVENUE, add_disclosure_flags, load_trucost
-from carbontax.taxonomy import GOVERNANCE_FLAGS, MEASURE_IDS, TIER1_BUCKETS
+from carbontax.definitions.legacy.taxonomy import GOVERNANCE_FLAGS, MEASURE_IDS, TIER1_BUCKETS
 
 logger = logging.getLogger(__name__)
 

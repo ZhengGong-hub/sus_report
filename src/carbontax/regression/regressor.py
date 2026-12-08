@@ -15,7 +15,7 @@ from carbontax.regression.estimator import count_switchers, fe_ols, sample_hash
 from carbontax.regression.action_measures import ACTION_MEASURES, action_terms, measures_for_cell
 from carbontax.regression.factor_controls import FactorControls
 from carbontax.regression.outcomes import TOTAL_REVENUE
-from carbontax.taxonomy import GOVERNANCE_FLAGS, MEASURE_SCOPE, TIER1_BUCKETS
+from carbontax.definitions.legacy.taxonomy import GOVERNANCE_FLAGS, MEASURE_SCOPE, TIER1_BUCKETS
 
 logger = logging.getLogger(__name__)
 

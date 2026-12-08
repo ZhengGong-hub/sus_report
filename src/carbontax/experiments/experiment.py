@@ -17,7 +17,7 @@ from carbontax.experiments.measures import build_measures, check_identifier, val
 from carbontax.paths import analysis_dir, combined_ref, parsed_csv
 from carbontax.regression.panel_builder import PanelBuilder
 from carbontax.regression.regressor import Regressor
-from carbontax.taxonomy import TIER1_BUCKETS
+from carbontax.definitions.legacy.taxonomy import TIER1_BUCKETS
 
 KEYS = {'experiment_id', 'extraction_config', 'settings_from', 'stop_after',
         'measures', 'models', 'sample', 'panel', 'regression'}

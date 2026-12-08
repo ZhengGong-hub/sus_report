@@ -8,7 +8,7 @@ Pipeline stages (all configured via config/run.yaml, no CLI arguments):
   openai_batch        → submit → status → download → parse to flat CSV
   analysis            → parsed CSV → styled review workbook
 
-What gets extracted lives in `carbontax.taxonomy`; where files live in `carbontax.paths`.
+What gets extracted lives in `carbontax.definitions`; where files live in `carbontax.paths`.
 """
 
 __version__ = "0.3.0"

@@ -158,56 +158,6 @@ def paired_figure(group, terms, limits=None):
     return fig
 
 
-def num(value):
-    return "--" if pd.isna(value) else f"{value:.4f}"
-
-
-def estimate(row):
-    if row is None: return "--"
-    stars = "***" if row.p < .01 else "**" if row.p < .05 else "*" if row.p < .1 else ""
-    return f"{row.coef:.4f}{stars} ({row.se:.4f})"
-
-
-def table_tex(block, terms):
-    pooled, separate = mode_rows(block, "pooled"), mode_rows(block, "separate")
-    lines = [r"{\footnotesize\setlength{\tabcolsep}{3pt}",
-             r"\begin{longtable}{@{}p{.28\linewidth}rrrrr@{}}", r"\toprule",
-             r"Measure & Pooled (SE) & $p$ & Separate (SE) & $p$ & Sep. $R^2_w$ \\",
-             r"\midrule\endfirsthead", r"\toprule",
-             r"Measure & Pooled (SE) & $p$ & Separate (SE) & $p$ & Sep. $R^2_w$ \\",
-             r"\midrule\endhead", r"\bottomrule\endfoot"]
-    for term in terms:
-        p = pooled.loc[term] if term in pooled.index else None
-        s = separate.loc[term] if term in separate.index else None
-        lines.append(" & ".join([tex(term_label(term)), estimate(p), num(p.p) if p is not None else "--",
-                                 estimate(s), num(s.p) if s is not None else "--",
-                                 num(s.r2_within) if s is not None else "--"]) + r" \\")
-    lines += [r"\end{longtable}}", r"{\footnotesize Standard errors in parentheses. "
-              r"*** $p<0.01$, ** $p<0.05$, * $p<0.10$. -- indicates no estimated coefficient "
-              r"(filtered/absorbed term). $R^2_w$ is within-$R^2$ for each separate model; "
-              r"it is not shared across measures. Control coefficients are in the full CSV tables.}"]
-    return "\n".join(lines)
-
-
-def model_note(block):
-    notes = []
-    for mode in MODES:
-        models = block[block.regression_mode.eq(mode)].drop_duplicates("model_dummy")
-        if models.empty:
-            notes.append(f"{mode.capitalize()}: no model available.")
-            continue
-        def span(col):
-            lo, hi = int(models[col].min()), int(models[col].max())
-            return f"{lo:,}" if lo == hi else f"{lo:,}--{hi:,}"
-        note = f"{mode.capitalize()}: N={span('n_obs')}; firms={span('n_firms')}."
-        if mode == "pooled":
-            note += rf" Within-$R^2$={models.iloc[0].r2_within:.4f}."
-        else:
-            note += f" {len(models)} individual models."
-        notes.append(note)
-    return " ".join(notes)
-
-
 def write_report(run_name, section, table=None):
     generated_at = datetime.now(ZoneInfo("Europe/Zurich"))
     timestamp = generated_at.strftime("%Y-%m-%d %H:%M %Z")

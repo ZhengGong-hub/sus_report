@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from carbontax.regression.paper_report import select_results, measure_rows, table_tex, tex, paired_figure
+from carbontax.regression.paper_report import select_results, measure_rows, tex, paired_figure
 import matplotlib.pyplot as plt
 
 
@@ -51,15 +51,6 @@ class PaperReportTest(unittest.TestCase):
         frame = self.frame().assign(action_measure='share_total_chunk')
         with self.assertRaisesRegex(ValueError, 'No dummy results'):
             select_results(frame)
-
-    def test_table_separate_r2_and_filtered_terms(self):
-        b = select_results(self.frame())
-        text = table_tex(b[b['transform'] == 'log'], ["tier1_S1_any", "tier1_S2_any"])
-        self.assertIn("0.1250** (0.0250)", text)
-        self.assertIn("0.2000", text)
-        self.assertNotIn("0.4000", text)
-        self.assertIn("S2 & -- & -- & -- & -- & --", text)
-        self.assertNotIn("control_debt", text)
 
     def test_latex_escaping(self):
         self.assertEqual(tex("a_b & 1%"), r"a\_b \& 1\%")

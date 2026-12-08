@@ -6,7 +6,7 @@ import pandas as pd
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
-from carbontax.taxonomy import GOVERNANCE_FLAGS, MEASURE_IDS, MEASURE_SCOPE, TIER1_BUCKETS
+from carbontax.definitions.legacy.taxonomy import GOVERNANCE_FLAGS, MEASURE_IDS, MEASURE_SCOPE, TIER1_BUCKETS
 
 # tier-1 buckets in canonical order, and the tier-2 measures grouped beneath each
 # (MEASURE_IDS is already ordered by scope, so this preserves the intended order).
