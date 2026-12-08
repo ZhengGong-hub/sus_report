@@ -35,10 +35,6 @@ OUTCOMES: dict[str, dict[str, str]] = {
             "score": "ghg_scope_3_downstream_total_score"},
 }
 
-# which taxonomy scope supplies the natural regressors for each outcome: a Scope 1 outcome
-# is matched with the Scope 1 measures, and both Scope 2 outcomes with the Scope 2 measures
-OUTCOME_TAXONOMY_SCOPE: dict[str, str] = {"S1": "S1", "S2L": "S2", "S2M": "S2", "S3U": "S3U", "S3D": "S3D"}
-
 # Score → did this number come from the firm, or did Trucost supply it?
 #   1.0, 2.0  the firm's own disclosure (CDP, CSR/environmental report, annual report)
 #   2.4       partial disclosure or extrapolated from the prior year — still firm-anchored
@@ -54,10 +50,8 @@ META_COLS: list[str] = ["periodenddate", "fiscalyear", "gvkey", "ticker", "compa
                         "country", "simpleindustry", "tcprimarysectorid", "reportedcurrencyisocode"]
 
 
-def load_trucost(csv_path: str, year_from: str) -> pd.DataFrame:
-    """Trucost environment CSV → one row per companyid-year, all di_* data items kept."""
-    if year_from not in ("fiscalyear", "periodenddate"):
-        raise ValueError(f"load_trucost year_from must be fiscalyear or periodenddate, got {year_from!r}")
+def load_trucost(csv_path: str) -> pd.DataFrame:
+    """Trucost environment CSV → one row per companyid-year (keyed on fiscalyear), all di_* items kept."""
 
     tc = pd.read_csv(csv_path, dtype={"companyid": "string"}, low_memory=False)
     data_cols = [c for c in tc.columns if c.startswith("di_")]
@@ -72,8 +66,7 @@ def load_trucost(csv_path: str, year_from: str) -> pd.DataFrame:
     # fiscalyear is Trucost's own period assignment and is correct for non-December year
     # ends (a period ending 2021-01-01 is FY2020); the calendar year of periodenddate
     # misdates those and collapses two adjacent fiscal years into one cell.
-    tc["year"] = (tc["fiscalyear"] if year_from == "fiscalyear"
-                  else pd.to_datetime(tc["periodenddate"]).dt.year)
+    tc["year"] = tc["fiscalyear"]
     tc = tc[tc.year.notna()].copy()
     tc["year"] = tc["year"].astype("int64")
 
@@ -83,8 +76,8 @@ def load_trucost(csv_path: str, year_from: str) -> pd.DataFrame:
     tc = tc.sort_values(["_filled", "periodenddate"], ascending=False)
     before = len(tc)
     tc = tc.drop_duplicates(["companyid", "year"]).drop(columns="_filled")
-    logger.info("Trucost: %d rows → %d companyid-year cells (%d duplicates dropped), keyed on %s",
-                before, len(tc), before - len(tc), year_from)
+    logger.info("Trucost: %d rows → %d companyid-year cells (%d duplicates dropped), keyed on fiscalyear",
+                before, len(tc), before - len(tc))
 
     meta = [c for c in META_COLS if c in tc.columns]
     out = tc[["companyid", "year"] + meta + data_cols].rename(columns=TRUCOST_VARS)

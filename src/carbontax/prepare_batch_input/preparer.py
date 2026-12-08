@@ -60,7 +60,7 @@ class BatchInputPreparer:
         self.chunk_sample_seed = section["chunk_sample_seed"]
         if self.chunk_selection not in ("head", "random"):
             raise ValueError(f"Invalid chunk_selection: {self.chunk_selection}")
-        self.filter = SemanticFilter(keywords=section["filter_keywords"])
+        self.filter_keywords = section["filter_keywords"]
 
     def _freeze_definition(self) -> None:
         # Never erase historical requests; use a fresh run ID for a regeneration.
@@ -94,7 +94,7 @@ class BatchInputPreparer:
             self.pdfs_dir, self.min_page_tokens, self.section["max_chunks_per_file"],
             self.chunk_selection, self.chunk_sample_seed, self.model,
             self.section["chunk_max_tokens"], self.section["chunk_overlap_tokens"],
-            self.section["filter_keywords"],
+            self.filter_keywords,
         )
         with ProcessPoolExecutor(max_workers=self.chunk_workers,
                                  initializer=_init_chunk_worker, initargs=initargs) as ex:
@@ -297,7 +297,7 @@ class BatchInputPreparer:
         cap_mtok = self.section["max_tokens_per_shard"] / 1e6
 
         now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
-        keywords = ", ".join(self.filter.keywords)
+        keywords = ", ".join(self.filter_keywords)
         cap = self.section["max_chunks_per_file"]
         chunk_sel = self.chunk_selection
         if self.chunk_selection == "random":
@@ -432,7 +432,7 @@ the configured (already batch-discounted) rate.*
 # ProcessPoolExecutor uses the 'spawn' start method on macOS, so the worker and its
 # initializer must be importable module-level functions, not closures over the instance.
 
-def _chunk_one_filing_impl(fileid: str, parser: PDFParser, splitter: RecursiveTextSplitter,
+def _chunk_one_filing(fileid: str, parser: PDFParser, splitter: RecursiveTextSplitter,
                            filt: SemanticFilter, pdfs_dir: str, min_page_tokens: int,
                            max_chunks: int | None, chunk_selection: str,
                            chunk_sample_seed: int, model: str) -> pd.DataFrame:
@@ -504,7 +504,7 @@ def _chunk_worker(fileid: int) -> dict:
     if not os.path.exists(f"{_WORKER['pdfs_dir']}/{fileid}.pdf"):
         return {"fileid": int(fileid), "df": None, "missing": True, "error": None}
     try:
-        df = _chunk_one_filing_impl(
+        df = _chunk_one_filing(
             str(fileid), _WORKER["parser"], _WORKER["splitter"], _WORKER["filter"],
             _WORKER["pdfs_dir"], _WORKER["min_page_tokens"], _WORKER["max_chunks"],
             _WORKER["chunk_selection"], _WORKER["chunk_sample_seed"], _WORKER["model"],

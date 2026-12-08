@@ -51,7 +51,6 @@ fixed_effects:
 ```
 
 `log` is the existing name for log levels. Mapping keys must match `outcome_transform`.
-The original list syntax remains supported and applies the same sets to all transformations.
 Each transformation can list multiple sets; `[]` as a set means no fixed effects.
 With the configuration above, the company-FE switcher threshold and singleton removal
 apply to log levels; delta-log specifications retain their existing sector-year effects.

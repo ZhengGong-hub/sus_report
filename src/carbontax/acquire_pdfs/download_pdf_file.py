@@ -9,6 +9,7 @@ from datetime import datetime, timedelta
 import pandas as pd
 import requests
 
+from carbontax.acquire_pdfs import CONFIG_PATH
 from carbontax.acquire_pdfs.tokens import quick_refresh_and_save_token
 from carbontax.config import load_run_config, stage_section
 from carbontax.utils.logger import setup_logging
@@ -246,7 +247,7 @@ def create_intermed_folders(company_csv: str, intermed_dir: str, batch_size: int
 
 def main() -> None:
     setup_logging()
-    cfg = load_run_config()
+    cfg = load_run_config(CONFIG_PATH)
     section = stage_section(cfg, "acquire_pdfs")
     data = cfg["data"]
     if section["init_folders"]:

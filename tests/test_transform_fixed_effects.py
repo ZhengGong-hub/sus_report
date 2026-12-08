@@ -20,12 +20,6 @@ class TransformFixedEffectsTest(unittest.TestCase):
         self.assertEqual(reg.fixed_effects_by_transform["delta_log"], [["sector_year"]])
         self.assertEqual(reg.fixed_effects, [["companyid", "sector_year"], ["sector_year"]])
 
-    def test_legacy_list_and_no_fixed_effects_supported(self):
-        self.section["fixed_effects"] = [[], ["year"]]
-        reg = Regressor("test", self.section)
-        for t in reg.outcome_transforms:
-            self.assertEqual(reg.fixed_effects_by_transform[t], [[], ["year"]])
-
     def test_missing_or_misspelled_transform_rejected(self):
         self.section["fixed_effects"] = {"log_level": [["companyid"]], "delta_log": [[]]}
         with self.assertRaisesRegex(ValueError, "outcome_transform keys"):

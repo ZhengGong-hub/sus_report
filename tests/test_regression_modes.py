@@ -32,7 +32,7 @@ class RegressionModesTest(unittest.TestCase):
                            "n_collinear": 0, "collinear": "", "fe": "none", "vcov": "HC1",
                            "r2_within": .1}
         with patch("carbontax.regression.regressor.fe_ols", side_effect=estimate):
-            rows = reg._estimate(frame, "outcome", "tier1", 1, 0, [], "log", "both")
+            rows = reg._estimate(frame, "outcome", "tier1", 1, 0, [], "log")
         self.assertEqual(len(calls), 6)
         self.assertEqual(calls[0][1], flags + ["log_n_chunks"])
         for (sample, rhs), flag in zip(calls[1:], flags):

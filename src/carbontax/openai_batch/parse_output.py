@@ -9,8 +9,6 @@ import re
 import pandas as pd
 
 from carbontax.paths import combined_ref, output_csv, parsed_csv
-# Compatibility import for callers of the historical flattening helper.
-from carbontax.postprocessing.legacy import flatten_row
 from carbontax.definitions.registry import load_definition
 
 logger = logging.getLogger(__name__)

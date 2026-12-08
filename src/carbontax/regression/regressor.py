@@ -203,14 +203,10 @@ class Regressor:
             raise ValueError(f"outcome_transform must be a string or non-empty list from {TRANSFORMS}")
         if len(set(self.outcome_transforms)) != len(self.outcome_transforms):
             raise ValueError("outcome_transform must not contain duplicates")
-        if isinstance(fixed_effects, dict):
-            if set(fixed_effects) != set(self.outcome_transforms):
-                raise ValueError("fixed_effects mapping must have exactly the configured "
-                                 f"outcome_transform keys: {self.outcome_transforms}")
-            self.fixed_effects_by_transform = fixed_effects
-        else:
-            # Preserve support for the original shared list syntax.
-            self.fixed_effects_by_transform = {t: fixed_effects for t in self.outcome_transforms}
+        if not isinstance(fixed_effects, dict) or set(fixed_effects) != set(self.outcome_transforms):
+            raise ValueError("fixed_effects mapping must have exactly the configured "
+                             f"outcome_transform keys: {self.outcome_transforms}")
+        self.fixed_effects_by_transform = fixed_effects
         self.fixed_effects = []  # ordered union for sector preparation and plot legends
         for transform, sets in self.fixed_effects_by_transform.items():
             if not isinstance(sets, list) or not sets:
@@ -256,7 +252,7 @@ class Regressor:
                               for fe in self.fixed_effects_by_transform[transform]
                               for action_measure in measures_for_cell(window, lag)
                               for r in self._estimate(panel, y_col, fam, window, lag, fe, transform,
-                                                      regression_mode="both", action_measure=action_measure)])
+                                                      action_measure)])
         if table.empty:
             raise ValueError("No estimable specifications; check sample coverage and control availability")
         dest = regression_results_csv(self.run_name)
@@ -346,9 +342,10 @@ class Regressor:
 
         # a folder this run did not write is left over from an earlier config and would read as
         # current output. Named rather than deleted — these are results, not scratch files.
+        # results*.csv matches both the current results_<mode>.csv and the older results.csv layout
         stale = sorted(os.path.relpath(folder, root)
                        for folder, dirs, files in os.walk(root)
-                       if "results.csv" in files and "summary.md" in files
+                       if any(f.startswith("results") and f.endswith(".csv") for f in files)
                        and "_legacy" not in os.path.relpath(folder, root).split(os.sep)
                        and os.path.relpath(folder, root) not in written)
         if stale:
@@ -384,7 +381,6 @@ class Regressor:
         mode = block.iloc[0].get("regression_mode", "pooled")
         if mode == "separate":
             flags = [block.iloc[0].model_dummy]
-        # with no fixed effects pyfixest returns an Intercept row, which is neither
         b["kind"] = np.where(b.term.isin(flags), "flag", "control")
 
         show = pd.DataFrame({
@@ -427,14 +423,8 @@ class Regressor:
         ])
 
     def _estimate(self, panel: pd.DataFrame, y_col: str, fam: str, window: int, lag: int,
-                  fe: list[str], transform: str | None = None,
-                  regression_mode: str = "pooled", action_measure: str = "dummy") -> list[dict]:
-        if regression_mode not in ("pooled", "separate", "both"):
-            raise ValueError(f"Unknown regression mode: {regression_mode}")
-        if transform is None:
-            if len(self.outcome_transforms) != 1:
-                raise ValueError("Specify transform when estimating a multi-transform run")
-            transform = self.outcome_transforms[0]
+                  fe: list[str], transform: str, action_measure: str = "dummy") -> list[dict]:
+        # fits both the pooled model (all flags jointly) and one separate model per flag
         if transform not in TRANSFORMS:
             raise ValueError(f"Unknown outcome transform: {transform!r}")
         d = panel[panel.window == window].copy()
@@ -556,11 +546,7 @@ class Regressor:
                            fam, y_col, lag, fe_label(fe), reason)
             return []
         kept_controls = [c for c in controls if d[c].std() > 0]
-        models = []
-        if regression_mode in ("pooled", "both"):
-            models.append(("pooled", "joint", kept))
-        if regression_mode in ("separate", "both"):
-            models.extend(("separate", flag, [flag]) for flag in kept)
+        models = [("pooled", "joint", kept)] + [("separate", flag, [flag]) for flag in kept]
         results = []
         for mode, dummy, model_flags in models:
             terms, diag = fe_ols(d, "dep_y", model_flags + kept_controls, fe, self.cluster)
@@ -632,8 +618,7 @@ class Regressor:
             for y_col in self.outcomes:
                 block = table[(table.regressors == fam) & (table.y == y_col)
                               # flags only: a scoped family's set varies by outcome, so the
-                              # controls are excluded by name rather than the flags by membership
-                              # flags only: drop the controls by name and the no-FE intercept
+                              # controls and the no-FE intercept are excluded by name
                               & ~table.term.isin(self.controls + ["Intercept"])].copy()
                 if block.empty:  # every spec for this pair was skipped as too thin
                     lines += ["", f"## {fam} — `{y_col}`", "", "_no spec produced an estimate._"]

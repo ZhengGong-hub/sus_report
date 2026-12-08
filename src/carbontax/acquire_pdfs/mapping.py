@@ -6,6 +6,7 @@ import os
 import pandas as pd
 import tqdm
 
+from carbontax.acquire_pdfs import CONFIG_PATH
 from carbontax.config import load_run_config
 
 
@@ -30,7 +31,7 @@ def aggregate_mapping(intermed_dir: str, company_csv: str) -> pd.DataFrame:
 
 
 def main() -> None:
-    data = load_run_config()["data"]
+    data = load_run_config(CONFIG_PATH)["data"]
     res_df = aggregate_mapping(data["output"]["intermed_dir"], data["input"]["company_csv"])
     mapping_csv = data["output"]["mapping_csv"]
     os.makedirs(os.path.dirname(mapping_csv), exist_ok=True)

@@ -48,9 +48,9 @@ class ActionMeasuresTest(unittest.TestCase):
                 "n_obs": len(d), "n_firms": d.companyid.nunique(), "fe": "+".join(fe)}
         with patch("carbontax.regression.regressor.fe_ols", side_effect=estimator):
             dummy = self.reg._estimate(self.frame, "outcome", "tier1", 1, 1,
-                                       ["companyid", "year"], "log", "both")
+                                       ["companyid", "year"], "log")
             share = self.reg._estimate(self.frame, "outcome", "tier1", 1, 1,
-                                       ["companyid", "year"], "log", "both", "share_total_chunk")
+                                       ["companyid", "year"], "log", "share_total_chunk")
         self.assertEqual(dummy, [])  # Present in every year, so no dummy switchers.
         self.assertEqual(len(calls), 6)  # Shares change within all 40 firms.
         flags = flags_for("tier1", "outcome", {}, "share_total_chunk")

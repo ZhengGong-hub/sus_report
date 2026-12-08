@@ -101,7 +101,7 @@ class FactorControlsTest(unittest.TestCase):
                 "n_obs": len(d), "n_firms": d.companyid.nunique(), "n_collinear": 0,
                 "collinear": "", "fe": "none", "vcov": "HC1", "r2_within": .1}
         with patch("carbontax.regression.regressor.fe_ols", side_effect=estimate):
-            reg._estimate(frame, "outcome", "tier1", 1, 1, [], "log", "both")
+            reg._estimate(frame, "outcome", "tier1", 1, 1, [], "log")
         self.assertEqual(len(calls), 6)
         for d, rhs in calls:
             self.assertEqual(len(d), 80)

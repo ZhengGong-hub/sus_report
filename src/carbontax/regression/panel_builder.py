@@ -90,7 +90,7 @@ class PanelBuilder:
         return panel
 
     def build(self) -> pd.DataFrame:
-        tc = load_trucost(self.trucost_csv, "fiscalyear")
+        tc = load_trucost(self.trucost_csv)
         filings = self._load_filings()
         chunks = self._load_chunks()
 
@@ -119,7 +119,7 @@ class PanelBuilder:
         panel = pd.concat([self._window_panel(df, w, tc[CELL]) for w in self.windows], ignore_index=True)
         return self._merge_outcomes(panel, tc)
 
-    def _add_previous_year(self, merged: pd.DataFrame, tc: pd.DataFrame) -> tuple[pd.DataFrame, list[str]]:
+    def _add_previous_year(self, merged: pd.DataFrame, tc: pd.DataFrame) -> pd.DataFrame:
         """Attach year t-1's outcome as <col>_prev, so the regression can form ln(y_t) - ln(y_t-1).
 
         Taken off the Trucost frame by exact fiscal year, independently of report coverage. Only
@@ -141,7 +141,7 @@ class PanelBuilder:
         merged = merged.merge(prev, on=["companyid", "year"], how="left")
         if len(merged) != n:
             raise ValueError(f"Previous-year merge changed the row count ({n} → {len(merged)})")
-        return merged, [f"{c}_prev" for c in base]
+        return merged
 
     def _merge_outcomes(self, panel: pd.DataFrame, tc: pd.DataFrame) -> pd.DataFrame:
         # every di_* item comes along, not just the y candidates: the regression stage
@@ -153,7 +153,7 @@ class PanelBuilder:
             raise ValueError(f"Outcome merge changed the row count ({len(panel)} → {len(merged)}); "
                              "the Trucost frame is not unique on companyid-year")
 
-        merged, _ = self._add_previous_year(merged, tc)
+        merged = self._add_previous_year(merged, tc)
 
         merged = add_disclosure_flags(merged, self.disclosed_max_score)
         logger.info("Outcome quality: score <= %s counts as the firm's own number", self.disclosed_max_score)

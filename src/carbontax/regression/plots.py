@@ -34,8 +34,6 @@ def term_label(term):
 def write_coefficient_plots(table, directory, *, controls, fe_order, min_switchers, control_labels=None):
     """Overlay estimator-provided 90% and 95% pointwise confidence intervals."""
     directory = Path(directory)
-    if "action_measure" not in table:
-        table = table.assign(action_measure="dummy")
     directory.mkdir(parents=True, exist_ok=True)
     required = {"ci_low", "ci_high", "ci90_low", "ci90_high", *GROUP_KEYS, "fe", "term", "coef"}
     if required - set(table):
@@ -61,10 +59,9 @@ def write_coefficient_plots(table, directory, *, controls, fe_order, min_switche
         fig.suptitle(f"Reported carbon measures — {mode} — {ACTION_MEASURES[action_measure]}", x=.03, ha="left", y=1-.18/height,
                      fontsize=16, fontweight="bold")
         lhs = {"log": "ln(Y)", "delta_log": "ln(Y[t]) − ln(Y[t−1])", "level": "Y"}[transform]
-        if "winsorization_tail" in block:
-            setting = block.iloc[0]
-            lhs += (f"; winsor {100 * setting.winsorization_tail:g}% each tail"
-                    f" ({setting.winsorization_scope})")
+        setting = block.iloc[0]
+        lhs += (f"; winsor {100 * setting.winsorization_tail:g}% each tail"
+                f" ({setting.winsorization_scope})")
         caption = (f"Outcome: {outcome}\n"
                    f"Y transform: {lhs}  |  Regressors: {family}  |  Window: {window} year(s)  |  Lag: {lag} year(s)\n"
                    f"{control_text}\n"
